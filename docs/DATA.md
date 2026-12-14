@@ -90,12 +90,18 @@ data/raw/
   перевищенні Neon зупиняє compute (HTTP 402). Тому в каталозі — лише `thumb/`, і перед
   деплоєм (T9) варто поставити CDN (Cloudflare) перед bucket.
 
-## Що треба зробити з даними (T0)
-1. Ввести стабільний `artwork_id` і записати його в `artworks` (БД) та `app/data/`.
-2. `app/data/embeddings.npz`: лише 7850 векторів, впорядкованих за `artwork_id`,
-   L2-нормалізованих, + PCA-50.
-3. Перевести 12 оцінок опитування на `artwork_id` за таблицею вище (`N → artwork_id`).
-4. Знеособити опитування.
+## Ідентифікатори й артефакти (зроблено в T0)
+- `artists.id` і `artworks.id` — номер рядка (з 1) в `artists.csv` / `artworks_clean.csv`
+  (`scripts/dataset.py`). Автори зв'язуються за `name` (унікальне; `qid` у 22 авторів порожній).
+- `artworks.image_n` — номер зображення `N` (ключ у bucket і в сирих ембедінгах).
+- `app/data/embeddings.npz` (`scripts/build_embeddings.py`, у git, 16 МБ):
+  `ids` (7850, int64, зростають), `clip` (7850×512, L2-нормалізовані), `pca` (7850×50).
+- БД заповнює `scripts/seed_artworks.py` (повністю перезаписує обидві таблиці).
+- Змінились CSV → перебудувати і БД, і `embeddings.npz`.
+
+## Що лишилось (T4)
+1. Перевести 12 оцінок опитування на `artwork_id` за таблицею вище (`N → artwork_id`).
+2. Знеособити опитування.
 
 ## Повторний збір
 Див. `scripts/collect/README.md`. Скрипти пишуть у `polotno_data/` відносно поточної теки,

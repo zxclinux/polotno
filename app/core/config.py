@@ -1,0 +1,19 @@
+from functools import lru_cache
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# The one place secrets come from: real env vars (Render) win over this file (local dev).
+ENV_FILE = ".env.local"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
+
+    # Direct (unpooled) Neon endpoint: asyncpg's prepared statements don't survive PgBouncer.
+    database_url: SecretStr = Field(validation_alias="DATABASE_URL_UNPOOLED")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

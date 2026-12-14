@@ -1,21 +1,39 @@
-# Polotno — knowledge base для Claude Code
+# Polotno
 
-Поклади цю теку в корінь репозиторію. Claude Code читає її так:
+Веб-застосунок для персоналізованого перегляду українського образотворчого мистецтва:
+каталог з рекомендаціями, карта стильових кластерів, тести від агента й чат з агентом-куратором.
 
-1. **`CLAUDE.md`** — конвенції коду, стек, команди, структура репозиторію. Читається завжди.
-2. **`docs/PROJECT.md`** — що система робить і що треба реалізувати (детальний опис).
-3. **`docs/TASKS.md`** — таски по черзі. Одна таска = одна сесія. Деплой — останнім (T9).
-4. **`design/`** — як це має виглядати:
-   - `polotno-design-system.html` — токени й компоненти (відкрити в браузері);
-   - `polotno-screens.html` — прототип усіх екранів (джерело правди для UI);
-   - `tokens.css` — скопіювати в `static/css/tokens.css`;
-   - `DESIGN.md` — правила застосування стилю.
+- Що робить система — `docs/PROJECT.md`; таски — `docs/TASKS.md`; дані — `docs/DATA.md`.
+- Конвенції коду й структура — `CLAUDE.md`; дизайн — `design/`.
 
-## Як працювати
-- Починай із T0 у `docs/TASKS.md`. Перед кодом — короткий план на підтвердження.
-- UI звіряй з `design/` (не вигадуй вигляд). Код — за правилами `CLAUDE.md`.
-- Таска готова, лише коли проходять `ruff` + `mypy` + `pytest` і екран збігається з прототипом.
+## Локально
+Потрібні [uv](https://docs.astral.sh/uv/) і [Neon CLI](https://neon.com/docs/cli/install) (`neon login`).
 
-## Стек
-FastAPI + Jinja2/ванільний JS/CSS, SQLAlchemy 2 async, Alembic, Neon PostgreSQL, JWT-auth,
-CLIP-ембедінги файлом (numpy у рантаймі), LLM-агент через зовнішній API, деплой на Render.
+```bash
+uv sync                                   # Python 3.12 + усі групи залежностей
+neon link --project-id fancy-breeze-86555796 && neon env pull   # → .env.local
+# у .env.local вручну додати TEST_DATABASE_URL=$(neon connection-string test)
+uv run alembic upgrade head
+uv run uvicorn app.main:app --reload
+```
+Змінні — у `.env.example`. Секрети тримаємо лише в `.env.local` (у git не потрапляє).
+
+## Перевірки (перед кожним комітом)
+```bash
+uv run ruff check --fix . && uv run ruff format . && uv run mypy app && uv run pytest
+```
+Тести ходять у гілку Neon `test`, production не чіпають.
+
+## Дані
+Сирі дані лежать у `data/raw/` (не в git, див. `docs/DATA.md`). Перебудувати артефакти:
+```bash
+uv run python -m scripts.seed_artworks     # artists + artworks у БД
+uv run python -m scripts.build_embeddings  # app/data/embeddings.npz
+uv run python -m scripts.upload_images     # WebP у bucket `artworks`
+```
+
+## Прод
+- Залежності без dev/scripts: `uv sync --frozen --no-default-groups`.
+- Міграції на деплої: `uv run --no-default-groups alembic upgrade head`.
+- Старт: `uv run --no-default-groups uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips '*'`.
+- Env: `DATABASE_URL_UNPOOLED` (без лапок). Keepalive пінгує `/healthz`, який не чіпає БД.

@@ -1,0 +1,55 @@
+[project]
+name = "polotno"
+version = "0.1.0"
+description = "Personalized exploration of Ukrainian fine art"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "alembic>=1.14",
+    "asyncpg>=0.30",
+    "fastapi>=0.115",
+    "jinja2>=3.1",
+    "numpy>=2.1",
+    "pydantic-settings>=2.6",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "uvicorn[standard]>=0.32",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28",
+    "mypy>=1.13",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+]
+scripts = [
+    "boto3>=1.35",
+    "pandas>=2.2",
+    "pandas-stubs>=2.2",
+    "pillow>=11.0",
+    "pyarrow>=18.0",
+    "scikit-learn>=1.5",
+    "tqdm>=4.67",
+]
+
+[tool.uv]
+default-groups = ["dev", "scripts"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["scripts/collect"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "ASYNC"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+pythonpath = ["."]

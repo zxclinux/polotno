@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}Polotno{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap&subset=cyrillic">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/tokens.css').path }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css').path }}">
+</head>
+<body>
+  {% set nav_items = [("catalog", "/catalog", "Каталог"), ("clusters", "/clusters", "Кластери"),
+                      ("tests", "/tests", "Тести"), ("chat", "/chat", "Чат")] %}
+  <header class="nav">
+    <div class="nav-in">
+      <a class="brand" href="/">Polotno</a>
+      <nav class="menu" aria-label="Основна навігація">
+        {% for key, href, label in nav_items %}
+        <a href="{{ href }}"{% if active == key %} aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>
