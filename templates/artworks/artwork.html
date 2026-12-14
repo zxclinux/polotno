@@ -16,12 +16,19 @@
   </nav>
 
   <div class="detail">
-    <div class="big">
-      {% if work.image_n is not none %}
-      <img src="{{ work.image_n | image_url('full') }}" alt="{{ work.title }}">
-      {% else %}
-      <span>Немає зображення</span>
-      {% endif %}
+    <div class="stage">
+      <div class="wall"><div class="big{{ ' big-empty' if work.image_n is none }}">
+        {% if work.image_n is not none %}
+        <img src="{{ work.image_n | image_url('full') }}" alt="{{ work.title }}">
+        {% else %}
+        <span>Немає зображення</span>
+        {% endif %}
+      </div></div>
+      <div class="museum-label" aria-hidden="true">
+        <div class="ml-title">{{ work.title }}</div>
+        <div class="ml-artist">{{ artist.display_name }}</div>
+        <div class="ml-meta">{{ [work.year, work.style and style_label(work.style), work.genre and genre_label(work.genre)] | select | join(" · ") }}</div>
+      </div>
     </div>
 
     <div class="tabbed">
@@ -50,30 +57,33 @@
       </section>
 
       <section class="panel bio" id="panel-bio" role="tabpanel" aria-labelledby="tab-bio">
-        <h2 class="bio-title">{{ bio_title }}</h2>
+        <h2 class="d-title">{{ artist.display_name }}</h2>
+        {% if artist.is_person %}
+        {% set years = artist.birth_year ~ ("–" ~ artist.death_year if artist.death_year else "") if artist.birth_year else none %}
+        {% set facts = [years, artist.birth_place, artist.movements] | select | list %}
+        {% else %}
+        {% set facts = [artist.movements] | select | list %}
+        {% endif %}
+        {% if facts %}<p class="facts">{{ facts | join(" · ") }}</p>{% endif %}
         {% if artist.is_person and artist.portrait_file %}
         <img class="portrait" src="{{ artist.portrait_file | portrait_url }}" alt="{{ artist.display_name }}" loading="lazy" width="120">
         {% endif %}
-        <p class="bio-name">{{ artist.display_name }}</p>
-        {% if artist.is_person %}
-        {% if artist.birth_year %}<p class="bio-fact">{{ artist.birth_year }}{% if artist.death_year %}–{{ artist.death_year }}{% endif %}</p>{% endif %}
-        {% if artist.birth_place %}<p class="bio-fact">Місце народження: {{ artist.birth_place }}</p>{% endif %}
-        {% endif %}
-        {% if artist.movements %}<p class="bio-fact">Напрями: {{ artist.movements }}</p>{% endif %}
         {% if artist.bio %}
-        {% for paragraph in artist.bio.split("\n") if paragraph.strip() %}<p>{{ paragraph }}</p>{% endfor %}
+        {% for paragraph in artist.bio.split("\n") if paragraph.strip() %}<p{% if loop.first %} class="lead"{% endif %}>{{ paragraph }}</p>{% endfor %}
         {% if artist.wikipedia_url %}<p><a href="{{ artist.wikipedia_url }}" rel="noopener" target="_blank">Вікіпедія</a></p>{% endif %}
         {% else %}
-        <p class="bio-fact">Біографії поки немає</p>
+        <p class="facts">Біографії поки немає</p>
         {% endif %}
       </section>
     </div>
   </div>
 
   {% if similar %}
+  <div class="orn" aria-hidden="true"><svg viewBox="0 0 32 32" fill="currentColor"><path d="M16 4.5 21.25 9.75 16 15 10.75 9.75Z"/><path d="M22.25 10.75 27.5 16 22.25 21.25 17 16Z"/><path d="M16 17 21.25 22.25 16 27.5 10.75 22.25Z"/><path d="M9.75 10.75 15 16 9.75 21.25 4.5 16Z"/></svg></div>
   <section class="similar">
-    <h2>Схожі твори</h2>
-    <div class="grid">{% for item in similar %}{{ card(item, reactions.get(item.id)) }}{% endfor %}</div>
+    <p class="eyebrow">Схожі за візуальним стилем</p>
+    <h2 class="h-sec">Схожі твори</h2>
+    <div class="grid">{% for item in similar %}{{ card(item, reactions.get(item.id), loop.index0) }}{% endfor %}</div>
   </section>
   {% endif %}
 </section>
