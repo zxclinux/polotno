@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.core.db import engine
 from app.core.templates import ROOT
+from app.features.artworks.router import router as artworks_router
 from app.features.auth.cookies import clear_session_cookies
 from app.features.auth.exceptions import NotAuthenticatedError, OnboardingRequiredError
 from app.features.auth.middleware import SessionMiddleware
@@ -46,6 +47,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_router)
     app.include_router(onboarding_router)
     app.include_router(pages_router)
+    app.include_router(artworks_router)
     return app
 
 

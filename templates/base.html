@@ -33,5 +33,6 @@
     <a href="{{ href }}"{% if active == key %} aria-current="page"{% endif %}>{{ icon(key) }}<span>{{ label }}</span></a>
     {% endfor %}
   </nav>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

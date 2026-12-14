@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "artworks/_card.html" import card %}
+{% from "artworks/_pagination.html" import pager %}
+{% block title %}Каталог · Polotno{% endblock %}
+
+{% macro pill(name, value, count, label) %}
+{% set active = query[name] == value %}
+<a class="pill" href="{{ catalog_url(query, **{name: None if active else value}) }}"{% if active %} aria-current="true"{% endif %}>{{ label(value) }} <span class="n">{{ count | thousands }}</span></a>
+{% endmacro %}
+
+{% macro facet(name, title, label) %}
+{% set values = page.facets[name] %}
+{% set shown = values[:8] %}
+{% set rest = values[8:] %}
+<div class="facet" role="group" aria-labelledby="facet-{{ name }}">
+  <span class="facet-title" id="facet-{{ name }}">{{ title }}</span>
+  <div class="filters">
+    <a class="pill" href="{{ catalog_url(query, **{name: None}) }}"{% if not query[name] %} aria-current="true"{% endif %}>Усі</a>
+    {% for value, count in shown %}{{ pill(name, value, count, label) }}{% endfor %}
+    {% if rest %}
+    <details class="more"{% if query[name] in rest | map(attribute=0) %} open{% endif %}>
+      <summary class="pill">Ще {{ rest | length }}</summary>
+      <div class="filters">{% for value, count in rest %}{{ pill(name, value, count, label) }}{% endfor %}</div>
+    </details>
+    {% endif %}
+  </div>
+</div>
+{% endmacro %}
+
+{% block content %}
+<section class="section wrap">
+  <h1 class="cat-h">Весь каталог</h1>
+  <form class="toolbar" method="get" action="/catalog" role="search">
+    {% for name in ("genre", "style", "era") %}{% if query[name] %}
+    <input type="hidden" name="{{ name }}" value="{{ query[name] }}">
+    {% endif %}{% endfor %}
+    <label class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <span class="visually-hidden">Пошук</span>
+      <input type="search" name="q" value="{{ query.q }}" placeholder="Пошук за художником або назвою">
+    </label>
+    <label class="sortsel">Сортувати
+      <select name="sort">
+        {% for key, label in [("default", "Добірка"), ("new", "спершу новіші"), ("old", "спершу старіші"), ("title", "за назвою")] %}
+        <option value="{{ key }}"{% if query.sort == key %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <noscript><button class="btn btn-outline" type="submit">Застосувати</button></noscript>
+  </form>
+
+  <div class="facets">
+    {{ facet("genre", "Жанр", genre_label) }}
+    {{ facet("style", "Стиль", style_label) }}
+    {{ facet("era", "Епоха", era_label) }}
+  </div>
+
+  {% if page.total %}
+  <p class="count">Знайдено {{ page.total | thousands }} {{ plural_uk(page.total, ("твір", "твори", "творів")) }}</p>
+  <div class="grid">{% for work in page.items %}{{ card(work) }}{% endfor %}</div>
+  {{ pager(query, page) }}
+  {% else %}
+  <div class="empty">
+    <p>Нічого не знайшли</p>
+    <a href="/catalog">Скинути фільтри</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}<script type="module" src="{{ url_for('static', path='js/catalog.js').path }}"></script>{% endblock %}

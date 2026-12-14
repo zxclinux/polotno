@@ -7,7 +7,7 @@ from tests.helpers import finish_onboarding, new_email, sign_up
 
 
 async def test_home_redirects_anonymous_to_login(client: AsyncClient) -> None:
-    response = await client.get("/")
+    response = await client.get("/catalog")
 
     assert response.status_code == 303
     assert response.headers["location"] == "/login"
@@ -16,7 +16,7 @@ async def test_home_redirects_anonymous_to_login(client: AsyncClient) -> None:
 async def test_home_redirects_new_user_to_onboarding(client: AsyncClient) -> None:
     await sign_up(client)
 
-    response = await client.get("/")
+    response = await client.get("/catalog")
 
     assert response.status_code == 303
     assert response.headers["location"] == "/onboarding"
@@ -27,7 +27,7 @@ async def test_home_renders_for_onboarded_user(client: AsyncClient, session: Asy
     await sign_up(client, email)
     await finish_onboarding(session, email)
 
-    response = await client.get("/")
+    response = await client.get("/catalog")
 
     assert response.status_code == 200
 
@@ -67,7 +67,7 @@ async def test_logout_with_expired_access_stays_logged_out(client: AsyncClient) 
     response = await client.post("/logout")
 
     assert all("max-age=0" in c.lower() for c in response.headers.get_list("set-cookie"))
-    follow_up = await client.get("/")
+    follow_up = await client.get("/catalog")
     assert follow_up.headers["location"] == "/login"
 
 
@@ -101,7 +101,7 @@ async def test_deleted_user_is_sent_to_login_without_loop(
     await session.execute(delete(User).where(User.email == email))
     await session.commit()
 
-    home = await client.get("/")
+    home = await client.get("/catalog")
     login = await client.get("/login")
 
     assert home.headers["location"] == "/login"

@@ -1,12 +1,9 @@
-from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
-
-from app.core.templates import templates
-from app.features.auth.dependencies import OnboardedUser
+from fastapi import APIRouter, status
+from fastapi.responses import RedirectResponse
 
 router = APIRouter()
 
 
-@router.get("/", response_class=HTMLResponse)
-async def index(request: Request, user: OnboardedUser) -> HTMLResponse:
-    return templates.TemplateResponse(request, "pages/index.html", {"user": user})
+@router.get("/")
+async def index() -> RedirectResponse:
+    return RedirectResponse("/catalog", status_code=status.HTTP_303_SEE_OTHER)

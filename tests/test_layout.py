@@ -15,7 +15,7 @@ async def home_page(client: AsyncClient, session: AsyncSession, name: str) -> st
     email = new_email()
     await sign_up(client, email, name=name)
     await finish_onboarding(session, email)
-    response = await client.get("/")
+    response = await client.get("/catalog")
     assert response.status_code == 200
     return response.text
 
