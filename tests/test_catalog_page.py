@@ -12,7 +12,6 @@ from tests.helpers import sign_up
 
 @pytest.fixture
 async def marker(session: AsyncSession) -> str:
-    """Commits two artworks findable by the returned marker (the app reads its own session)."""
     marker = uuid4().hex[:12]
     artist = Artist(name=f"A {marker}", wikiart_slug=marker, nationality="citizen")
     session.add(artist)

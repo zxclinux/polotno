@@ -44,7 +44,7 @@ async def to_onboarding(request: Request, error: Exception) -> RedirectResponse:
 
 
 async def not_found_page(request: Request, error: Exception) -> Response:
-    assert isinstance(error, StarletteHTTPException)  # registered for this type only
+    assert isinstance(error, StarletteHTTPException)
     if error.status_code != status.HTTP_404_NOT_FOUND or request.url.path.startswith("/api/"):
         return await http_exception_handler(request, error)
     return templates.TemplateResponse(

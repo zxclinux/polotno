@@ -13,7 +13,6 @@ from app.features.artworks.models import Artist, Artwork, Interaction, Reaction,
 from app.features.artworks.schemas import CatalogQuery, SortKey
 
 PAGE_SIZE = 24
-# artworks.id is a Postgres integer: larger ids can't exist, and asyncpg rejects them outright.
 MAX_ARTWORK_ID = 2**31 - 1
 FACETS = ("genre", "style", "era")
 
@@ -59,7 +58,6 @@ class CatalogPage:
     total: int
     page: int
     pages: int
-    # Dimension → (value, count), most frequent first; eras in chronological order.
     facets: dict[str, list[tuple[str, int]]]
 
 
@@ -116,8 +114,6 @@ def _order(sort: SortKey, seed: str) -> list[ColumnElement[Any]]:
         return [Artwork.year.asc().nulls_last(), by_id]
     if sort == "title":
         return [Artwork.title.asc(), by_id]
-    # "Добірка": complete records first; inside each group a shuffle that is stable for the
-    # seed (so pages never repeat or skip works) and takes one work per artist in turn.
     has_image = Artwork.image_n.is_not(None)
     complete = and_(has_image, Artwork.style.is_not(None), Artwork.year.is_not(None))
     group = case((complete, 0), (has_image, 1), else_=2)
@@ -152,7 +148,6 @@ async def _facet(session: AsyncSession, query: CatalogQuery, name: str) -> list[
 
 
 async def catalog(session: AsyncSession, query: CatalogQuery, seed: str) -> CatalogPage:
-    """`seed` fixes the «Добірка» shuffle: same seed, same order."""
     filters = _filters(query)
     counted = await session.execute(
         select(func.count()).select_from(Artwork).join(Artwork.artist).where(*filters)
@@ -185,7 +180,6 @@ async def artwork_detail(session: AsyncSession, artwork_id: int) -> Artwork:
 
 
 async def artworks_by_ids(session: AsyncSession, ids: Sequence[int]) -> list[Artwork]:
-    """Artworks in the order of `ids`; ids without a row are skipped."""
     rows = await session.scalars(
         select(Artwork).options(selectinload(Artwork.artist)).where(Artwork.id.in_(ids))
     )

@@ -202,10 +202,6 @@ label.fld{display:block;font-size:13px;letter-spacing:.04em;text-transform:upper
 .detail .stage{position:relative}
 .wall{background:var(--wall);padding:clamp(24px,5vw,56px);display:flex;justify-content:center}
 .detail .big{width:100%;aspect-ratio:4/5;background:var(--placeholder);display:flex;align-items:center;justify-content:center;border:12px solid var(--base);box-shadow:var(--shadow-lg)}
-.museum-label{position:relative;margin:-26px 18px 0 auto;max-width:330px;background:var(--base);border:1px solid var(--line);padding:16px 18px;box-shadow:var(--shadow)}
-.museum-label .ml-title{font-family:var(--f-display);font-size:19px;font-weight:600}
-.museum-label .ml-artist{color:var(--red-600);font-weight:500;margin-top:4px}
-.museum-label .ml-meta{color:var(--muted);font-size:13px;margin-top:2px}
 .detail .big span{color:var(--placeholder-ink);font-size:13px;letter-spacing:.12em;text-transform:uppercase}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:22px}
 .tabs a{padding:10px 8px;font-size:15px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
@@ -338,7 +334,6 @@ body[data-view="login"] .foot, body[data-view="onboarding"] .foot{display:none}
   .search{max-width:none;flex-basis:100%}
   .dd{position:static}
   .dd-panel,.dd-end .dd-panel{left:0;right:0;min-width:0}
-  .museum-label{margin:-20px 12px 0;max-width:none}
   .auth-card{padding:28px 20px}
 }
 </style>
@@ -427,11 +422,6 @@ body[data-view="login"] .foot, body[data-view="onboarding"] .foot{display:none}
     <div class="detail">
       <div class="stage">
         <div class="wall"><div class="big"><span>Зображення твору</span></div></div>
-        <div class="museum-label">
-          <div class="ml-title">Гороховий звір</div>
-          <div class="ml-artist">Марія Примаченко</div>
-          <div class="ml-meta">1971 · Наївне мистецтво · Анімалістика</div>
-        </div>
       </div>
       <div>
         <nav class="tabs"><a class="active" data-tab="about">Про твір</a><a data-tab="bio">Біографія автора</a></nav>

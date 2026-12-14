@@ -10,7 +10,6 @@ GENRE_LABELS = _labels["genre"]
 STYLE_LABELS = _labels["style"]
 ERA_LABELS = _labels["era"]
 
-# Key → (first year included, first year excluded); None = unbounded.
 ERAS: dict[str, tuple[int | None, int | None]] = {
     "xvii-xviii": (None, 1800),
     "xix": (1800, 1900),
@@ -23,7 +22,6 @@ TERM_SEPARATOR = ", "
 
 
 def terms(value: str) -> list[str]:
-    """Genres and styles are stored as comma-joined terms: "abstract, landscape"."""
     return value.split(TERM_SEPARATOR)
 
 
@@ -59,7 +57,6 @@ def plural_uk(n: int, forms: tuple[str, str, str]) -> str:
 
 
 def page_links(current: int, total: int) -> list[int | None]:
-    """Page numbers to show: first, last and current±1; None marks a gap ("…")."""
     shown = sorted({1, total, *range(max(current - 1, 1), min(current + 1, total) + 1)})
     links: list[int | None] = [shown[0]]
     for previous, page in pairwise(shown):

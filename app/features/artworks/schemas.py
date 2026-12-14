@@ -9,9 +9,6 @@ SortKey = Literal["default", "new", "old", "title"]
 
 
 class CatalogQuery(BaseModel):
-    """Catalog state from the URL. Garbage values are dropped rather than rejected: a
-    stale or hand-edited link should still open the catalog."""
-
     q: str = ""
     genre: str | None = None
     style: str | None = None
