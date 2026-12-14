@@ -18,7 +18,9 @@ def asyncpg_url(url: str) -> URL:
     return parsed.set(drivername="postgresql+asyncpg", query=query)
 
 
-engine = create_async_engine(asyncpg_url(get_settings().database_url), pool_pre_ping=True)
+engine = create_async_engine(
+    asyncpg_url(get_settings().database_url.get_secret_value()), pool_pre_ping=True
+)
 SessionFactory = async_sessionmaker(engine, expire_on_commit=False)
 
 

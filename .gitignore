@@ -5,18 +5,30 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
 
-# Secrets
+# Secrets (see .env.example)
 .env
 .env.*
 !.env.example
 
+# Neon CLI link (org/project/branch ids)
+.neon
+
 # Raw data (offline scripts only; shipped artifacts live in app/data/)
 data/raw/
+.ipynb_checkpoints/
 
-# OS / editors
+# Logs
+*.log
+
+# OS / editors / local agent settings
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/
-.neon
+.claude/settings.local.json

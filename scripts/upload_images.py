@@ -5,7 +5,7 @@ For every artwork with an image, writes two objects keyed by the image number N:
   full/N.webp  — original size, for the detailed view
 Objects already in the bucket are skipped, so the script can be rerun after a failure.
 
-    uv run --env-file .env.local python -m scripts.upload_images
+    uv run python -m scripts.upload_images
 """
 
 import io
@@ -16,7 +16,11 @@ import boto3
 import pandas as pd
 from botocore.config import Config
 from PIL import Image
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from tqdm import tqdm
+
+from app.core.config import ENV_FILE
 
 RAW = Path("data/raw")
 BUCKET = "artworks"
@@ -24,7 +28,25 @@ THUMB_SIDE = 400
 QUALITY = 80
 CACHE_CONTROL = "public, max-age=31536000, immutable"
 
-s3 = boto3.client("s3", config=Config(s3={"addressing_style": "path"}))
+
+class StorageSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
+
+    aws_endpoint_url_s3: str
+    aws_region: str
+    aws_access_key_id: str
+    aws_secret_access_key: SecretStr
+
+
+storage = StorageSettings()
+s3 = boto3.client(
+    "s3",
+    endpoint_url=storage.aws_endpoint_url_s3,
+    region_name=storage.aws_region,
+    aws_access_key_id=storage.aws_access_key_id,
+    aws_secret_access_key=storage.aws_secret_access_key.get_secret_value(),
+    config=Config(s3={"addressing_style": "path"}),
+)
 
 
 def image_numbers() -> list[int]:

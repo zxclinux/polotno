@@ -5,19 +5,23 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from httpx import ASGITransport, AsyncClient
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import ENV_FILE
+
 
 class DatabaseUnderTest(BaseSettings):
-    model_config = SettingsConfigDict(env_file=(".env", ".env.local"), extra="ignore")
+    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
 
-    test_database_url: str
+    test_database_url: SecretStr
 
 
 def pytest_configure() -> None:
     # Runs before test modules import `app`, so the engine is built for the Neon `test` branch.
-    os.environ["DATABASE_URL_UNPOOLED"] = DatabaseUnderTest().test_database_url
+    test_url = DatabaseUnderTest().test_database_url.get_secret_value()
+    os.environ["DATABASE_URL_UNPOOLED"] = test_url
 
 
 @pytest.fixture(scope="session")
