@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import DateTime, ForeignKey, String, false, func
+from sqlalchemy import JSON, DateTime, ForeignKey, String, false, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
@@ -26,6 +26,7 @@ class Profile(Base):
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
     onboarding_completed: Mapped[bool] = mapped_column(server_default=false())
+    taste_answers: Mapped[list[str] | None] = mapped_column(JSON)
 
 
 class RefreshToken(Base):
