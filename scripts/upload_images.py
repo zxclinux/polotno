@@ -5,8 +5,7 @@ For every artwork with an image, writes two objects keyed by the image number N:
   full/N.webp  — original size, for the detailed view
 Objects already in the bucket are skipped, so the script can be rerun after a failure.
 
-    uv run --no-project --env-file .env.local --with boto3 --with pandas --with pillow \
-        --with tqdm python scripts/upload_images.py
+    uv run --env-file .env.local python -m scripts.upload_images
 """
 
 import io
@@ -14,8 +13,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import boto3
-from botocore.config import Config
 import pandas as pd
+from botocore.config import Config
 from PIL import Image
 from tqdm import tqdm
 
