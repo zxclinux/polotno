@@ -97,8 +97,9 @@ polotno/
 │   └── img/
 ├── scripts/                    # build_embeddings.py, seed_artworks.py,
 │   │                           #   train_two_tower.py, eval_recs.py
-├── data/raw/                   # raw dataset, survey, images for offline scripts (gitignored)
+│   └── collect/                # dataset collection pipeline (WikiArt/Wikidata/Wikipedia)
+├── data/raw/                   # raw dataset, survey, images, notebook (gitignored) — see docs/DATA.md
 ├── design/                     # design-system.html, screens.html, tokens.css, DESIGN.md (ref)
-├── docs/                       # PROJECT.md, TASKS.md
+├── docs/                       # PROJECT.md, TASKS.md, DATA.md
 └── tests/                      # test_auth.py, test_catalog.py, test_recommend.py, ...
 ```

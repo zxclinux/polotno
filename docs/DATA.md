@@ -1,0 +1,75 @@
+# Polotno — дані
+
+Сирі дані лежать у `data/raw/` (2 ГБ, не в git). Скрипти, якими їх зібрано, — у
+`scripts/collect/` (у git). Артефакти для застосунку (`app/data/`) будуються з сирих даних
+у T0 і далі, див. «Що треба зробити з даними».
+
+## Розкладка `data/raw/`
+```
+data/raw/
+├── polotno_data/
+│   ├── artists.csv           # 102 автори
+│   ├── wikiart_works.csv     # 9053 твори з WikiArt (до злиття й дедуплікації)
+│   ├── wikidata_works.csv    # 1600 творів з Wikidata
+│   ├── texts.csv             # біографії 80 авторів (Wikipedia, UArtLib)
+│   ├── artworks.csv          # 8026 творів після злиття й дедуплікації (результат build_dataset.py)
+│   ├── artworks.parquet      # те саме в parquet
+│   ├── artworks_clean.csv    # 8026 творів після чистки в ноутбуці (+ nationality) — основне джерело
+│   ├── clip_embeddings.npz   # CLIP-ембедінги зображень
+│   ├── images/               # 10460 jpg, ім'я = N.jpg
+│   └── *.done                # чекпойнти скриптів збору
+├── survey/survey_responses.csv   # опитування (містить імена й email — лише локально)
+└── notebooks/polotno_analysis.ipynb  # EDA, чистка, CLIP, кластеризація (K-Means/HDBSCAN/GMM)
+```
+Шляхи в CSV і в `clip_embeddings.npz` — відносні до `data/raw/` (`polotno_data\images\N.jpg`,
+з Windows-слешами).
+
+## Твори — `artworks_clean.csv`
+Колонки: `artist_qid, artist_name, title, year, style, genre, image_url, source, image_path, nationality`.
+
+| Поле | Заповненість | Примітка |
+|---|---|---|
+| `image_path` | 7850 / 8026 | 176 творів без зображення |
+| `genre` | 93,3 % | 152 унікальні значення |
+| `year` | 87,2 % | 1696–2023, float |
+| `style` | 74,6 % | 166 унікальних значень |
+| `nationality` | 100 % | з `artists.csv` |
+| `source` | — | `wikiart` 7213, `wikidata` 813 |
+
+`movement` прибрано в ноутбуці (майже порожнє). **Стабільного id немає**: номер `N` в імені
+файлу — індекс рядка до дедуплікації, тож він є лише в творів із зображенням.
+
+## Ембедінги — `clip_embeddings.npz`
+- Модель: `openai/clip-vit-base-patch32`, `get_image_features`, 512d.
+- Ключі: `emb` — `(8039, 512) float32`; `paths` — `(8039,)` шлях до зображення.
+- **Не нормалізовані** (норма 7,6–12,3) — нормалізувати L2 перед косинусною подібністю.
+- 7850 векторів відповідають творам з `artworks_clean.csv` (зв'язок через `image_path`);
+  189 зайвих — зображення, викинуті дедуплікацією.
+- PCA-50, 2D-координати й палітрових ознак у файлі **немає** — рахуються в T0/T4/T5.
+
+## Опитування — `survey/survey_responses.csv`
+23 респонденти × 21 колонка (Google Forms, роздільник множинного вибору `;`):
+- час відповіді; ім'я; рівень знань (3 варіанти);
+- напрями, жанри, епоха, настрій/колір — множинний вибір (основа для плиток онбордингу T4);
+- вільний опис уподобань;
+- 12 оцінок творів 1–5 (`Наскільки тобі подобається цей твір?`, `.1` … `.11`) → 276 трійок;
+- необов'язковий email.
+
+Імена й email — персональні дані: файл не комітимо, в `app/data/` кладемо лише
+знеособлену версію (`respondent_id` замість імені, без email).
+
+## Що треба зробити з даними (T0)
+1. Ввести стабільний `artwork_id` і записати його в `artworks` (БД) та `app/data/`.
+2. `app/data/embeddings.npz`: лише 7850 векторів, впорядкованих за `artwork_id`,
+   L2-нормалізованих, + PCA-50.
+3. Зіставити 12 питань опитування з творами (мапінг `колонка → artwork_id`).
+4. Знеособити опитування.
+
+## Повторний збір
+Див. `scripts/collect/README.md`. Скрипти пишуть у `polotno_data/` відносно поточної теки,
+тому запускати з `data/raw/`:
+```bash
+cd data/raw && python ../../scripts/collect/main.py --full
+```
+Залежності збору — `scripts/collect/requirements.txt` (окремо від застосунку).
+Ліцензії: WikiArt — лише академічне використання; Wikidata/Commons — CC; Wikipedia — CC BY-SA.
