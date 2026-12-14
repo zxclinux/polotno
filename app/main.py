@@ -1,13 +1,17 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, status
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.core.db import engine
 from app.core.templates import ROOT
+from app.features.auth.exceptions import NotAuthenticatedError, OnboardingRequiredError
+from app.features.auth.middleware import SessionMiddleware
 from app.features.auth.router import router as auth_router
 from app.features.health.router import router as health_router
+from app.features.onboarding.router import router as onboarding_router
 from app.features.pages.router import router as pages_router
 from app.ml.embeddings import load_embeddings
 
@@ -19,11 +23,23 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await engine.dispose()
 
 
+async def to_login(request: Request, error: Exception) -> RedirectResponse:
+    return RedirectResponse("/login", status_code=status.HTTP_303_SEE_OTHER)
+
+
+async def to_onboarding(request: Request, error: Exception) -> RedirectResponse:
+    return RedirectResponse("/onboarding", status_code=status.HTTP_303_SEE_OTHER)
+
+
 def create_app() -> FastAPI:
     app = FastAPI(title="Polotno", lifespan=lifespan)
+    app.add_middleware(SessionMiddleware)
+    app.add_exception_handler(NotAuthenticatedError, to_login)
+    app.add_exception_handler(OnboardingRequiredError, to_onboarding)
     app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
     app.include_router(health_router)
     app.include_router(auth_router)
+    app.include_router(onboarding_router)
     app.include_router(pages_router)
     return app
 
