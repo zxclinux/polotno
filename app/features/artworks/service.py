@@ -106,7 +106,7 @@ def _filters(query: CatalogQuery, skip: str | None = None) -> list[ColumnElement
     return filters
 
 
-def _order(sort: SortKey) -> list[ColumnElement[Any]]:
+def _order(sort: SortKey, seed: str) -> list[ColumnElement[Any]]:
     by_id = Artwork.id.asc()
     if sort == "new":
         return [Artwork.year.desc().nulls_last(), by_id]
@@ -114,9 +114,14 @@ def _order(sort: SortKey) -> list[ColumnElement[Any]]:
         return [Artwork.year.asc().nulls_last(), by_id]
     if sort == "title":
         return [Artwork.title.asc(), by_id]
+    # "Добірка": complete records first; inside each group a shuffle that is stable for the
+    # seed (so pages never repeat or skip works) and takes one work per artist in turn.
     has_image = Artwork.image_n.is_not(None)
     complete = and_(has_image, Artwork.style.is_not(None), Artwork.year.is_not(None))
-    return [case((complete, 0), (has_image, 1), else_=2), by_id]
+    group = case((complete, 0), (has_image, 1), else_=2)
+    shuffle = func.md5(func.concat(Artwork.id, ":", seed))
+    artist_turn = func.row_number().over(partition_by=[group, Artwork.artist_id], order_by=shuffle)
+    return [group, artist_turn, shuffle, by_id]
 
 
 async def _facet(session: AsyncSession, query: CatalogQuery, name: str) -> list[tuple[str, int]]:
@@ -144,7 +149,8 @@ async def _facet(session: AsyncSession, query: CatalogQuery, name: str) -> list[
     return counts
 
 
-async def catalog(session: AsyncSession, query: CatalogQuery) -> CatalogPage:
+async def catalog(session: AsyncSession, query: CatalogQuery, seed: str) -> CatalogPage:
+    """`seed` fixes the «Добірка» shuffle: same seed, same order."""
     filters = _filters(query)
     counted = await session.execute(
         select(func.count()).select_from(Artwork).join(Artwork.artist).where(*filters)
@@ -157,7 +163,7 @@ async def catalog(session: AsyncSession, query: CatalogQuery) -> CatalogPage:
         .join(Artwork.artist)
         .options(contains_eager(Artwork.artist))
         .where(*filters)
-        .order_by(*_order(query.sort))
+        .order_by(*_order(query.sort, seed))
         .offset((page - 1) * PAGE_SIZE)
         .limit(PAGE_SIZE)
     )
@@ -188,7 +194,7 @@ async def same_artist(session: AsyncSession, work: Artwork, k: int) -> list[Artw
         select(Artwork)
         .options(selectinload(Artwork.artist))
         .where(Artwork.artist_id == work.artist_id, Artwork.id != work.id)
-        .order_by(*_order("default"))
+        .order_by(*_order("default", seed=str(work.id)))
         .limit(k)
     )
     return list(rows)
