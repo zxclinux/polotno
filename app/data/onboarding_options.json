@@ -1,0 +1,142 @@
+[
+  {
+    "key": "directions",
+    "question": "Які напрями тобі подобаються?",
+    "hint": "Обери кілька — підберемо першу стрічку одразу.",
+    "options": [
+      {
+        "key": "directions:realism",
+        "label": "Реалізм"
+      },
+      {
+        "key": "directions:classicism-portrait",
+        "label": "Класицизм і портрет"
+      },
+      {
+        "key": "directions:marine-landscape",
+        "label": "Марина й пейзаж"
+      },
+      {
+        "key": "directions:sacred-icons",
+        "label": "Сакральне й ікони"
+      },
+      {
+        "key": "directions:avant-garde",
+        "label": "Авангард"
+      },
+      {
+        "key": "directions:naive-folk",
+        "label": "Наївне й народне"
+      },
+      {
+        "key": "directions:socialist-realism",
+        "label": "Соцреалізм"
+      },
+      {
+        "key": "directions:contemporary",
+        "label": "Сучасне мистецтво"
+      }
+    ]
+  },
+  {
+    "key": "genres",
+    "question": "Які жанри ближчі?",
+    "hint": "Можна кілька або жодного.",
+    "options": [
+      {
+        "key": "genres:landscape",
+        "label": "Пейзаж"
+      },
+      {
+        "key": "genres:portrait",
+        "label": "Портрет"
+      },
+      {
+        "key": "genres:religious",
+        "label": "Релігійне"
+      },
+      {
+        "key": "genres:marine",
+        "label": "Марина"
+      },
+      {
+        "key": "genres:abstraction",
+        "label": "Абстракція"
+      },
+      {
+        "key": "genres:everyday",
+        "label": "Побутова сцена"
+      },
+      {
+        "key": "genres:still-life",
+        "label": "Натюрморт"
+      }
+    ]
+  },
+  {
+    "key": "eras",
+    "question": "Яка епоха приваблює?",
+    "hint": "Можна кілька або жодного.",
+    "options": [
+      {
+        "key": "eras:ancient-sacred",
+        "label": "Давнє й сакральне"
+      },
+      {
+        "key": "eras:xix",
+        "label": "ХІХ століття"
+      },
+      {
+        "key": "eras:avant-garde-1910-30",
+        "label": "Авангард 1910–30-х"
+      },
+      {
+        "key": "eras:soviet",
+        "label": "Радянський період"
+      },
+      {
+        "key": "eras:contemporary",
+        "label": "Сучасність"
+      }
+    ]
+  },
+  {
+    "key": "moods",
+    "question": "Який настрій і колір тобі ближчі?",
+    "hint": "Останній крок — і стрічка готова.",
+    "options": [
+      {
+        "key": "moods:dark",
+        "label": "Темне"
+      },
+      {
+        "key": "moods:light",
+        "label": "Світле"
+      },
+      {
+        "key": "moods:saturated",
+        "label": "Насичене"
+      },
+      {
+        "key": "moods:muted",
+        "label": "Приглушене"
+      },
+      {
+        "key": "moods:calm",
+        "label": "Спокійне"
+      },
+      {
+        "key": "moods:expressive",
+        "label": "Експресивне"
+      },
+      {
+        "key": "moods:abstract",
+        "label": "Абстрактне"
+      },
+      {
+        "key": "moods:figurative",
+        "label": "Фігуративне"
+      }
+    ]
+  }
+]
