@@ -1,16 +1,11 @@
 <!doctype html>
 <html lang="uk">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{% include "head.html" %}
   <title>{% block title %}Polotno{% endblock %}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap&subset=cyrillic">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/tokens.css').path }}">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css').path }}">
 </head>
 <body>
+  {% from "icons.html" import icon %}
   {% set nav_items = [("catalog", "/catalog", "Каталог"), ("clusters", "/clusters", "Кластери"),
                       ("tests", "/tests", "Тести"), ("chat", "/chat", "Чат")] %}
   <header class="nav">
@@ -21,8 +16,22 @@
         <a href="{{ href }}"{% if active == key %} aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
       </nav>
+      <div class="acct">
+        <span class="acct-name">{{ user.name }}</span>
+        <details class="acct-menu">
+          <summary class="avatar" aria-label="Акаунт: {{ user.name }}">{{ user.name | initials }}</summary>
+          <form class="acct-pop" method="post" action="/logout">
+            <button class="acct-out" type="submit">Вийти</button>
+          </form>
+        </details>
+      </div>
     </div>
   </header>
-  <main>{% block content %}{% endblock %}</main>
+  <main class="page">{% block content %}{% endblock %}</main>
+  <nav class="tabbar" aria-label="Розділи">
+    {% for key, href, label in nav_items %}
+    <a href="{{ href }}"{% if active == key %} aria-current="page"{% endif %}>{{ icon(key) }}<span>{{ label }}</span></a>
+    {% endfor %}
+  </nav>
 </body>
 </html>

@@ -1,0 +1,16 @@
+{% extends "bare.html" %}
+{% from "auth/_field.html" import field with context %}
+{% block title %}Реєстрація · Polotno{% endblock %}
+{% block content %}
+<div class="auth"><div class="auth-card">
+  <div class="brand-xl">Polotno</div>
+  <p class="sub">Персональний простір українського мистецтва</p>
+  <form class="stack" method="post" action="/register" novalidate>
+    {{ field("name", "Імʼя", "text", "given-name", "Введи імʼя") }}
+    {{ field("email", "Пошта", "email", "email", "Введи пошту") }}
+    {{ field("password", "Пароль", "password", "new-password", "Введи пароль") }}
+    <button class="btn btn-primary" type="submit">Створити акаунт</button>
+  </form>
+  <p class="alt">Вже маєш акаунт? <a href="/login">Увійти</a></p>
+</div></div>
+{% endblock %}

@@ -8,12 +8,11 @@ async def test_healthz(client: AsyncClient) -> None:
     assert response.json() == {"status": "ok"}
 
 
-async def test_index_renders_with_design_tokens(client: AsyncClient) -> None:
-    response = await client.get("/")
+async def test_public_page_renders_with_design_tokens(client: AsyncClient) -> None:
+    response = await client.get("/login")
 
     assert response.status_code == 200
     assert "/static/css/tokens.css" in response.text
-    assert 'class="brand"' in response.text
 
 
 async def test_tokens_are_served(client: AsyncClient) -> None:
