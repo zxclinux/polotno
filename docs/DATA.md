@@ -111,3 +111,36 @@ cd data/raw && python ../../scripts/collect/main.py --full
 ```
 Залежності збору — `scripts/collect/requirements.txt` (окремо від застосунку).
 Ліцензії: WikiArt — лише академічне використання; Wikidata/Commons — CC; Wikipedia — CC BY-SA.
+
+## Автори українською — `artists_enriched.csv`
+`polotno_data/artists_enriched.csv` (UTF-8, 102 рядки в порядку `artists.csv`) — дані для вкладки
+«Біографія автора». Будує `scripts/enrich_artists.py` з Wikidata і української Вікіпедії
+(~3 хв, ввічливі запити з User-Agent із `CONTACT`):
+```bash
+uv run python -m scripts.enrich_artists
+```
+
+| Колонка | Зміст | Заповнено |
+|---|---|---|
+| `name` | ключ зв'язку з `artists.csv` | 102 |
+| `wikidata_qid`, `qid_source` | QID; `csv` (з `artists.csv`, перевірений), `search` (знайдений пошуком), `none` | 95: csv 75, search 20, none 7 |
+| `is_person` | `true` — людина на Wikidata; `false` — не людина (дует Бабак-Матвєєв); порожньо — не перевірено | 95 / 1 / 6 |
+| `name_uk` | uk-мітка Wikidata (без транслітерації; часто у формі «Прізвище Ім'я По батькові») | 91 |
+| `birth_year`, `death_year` | рік з P569/P570, лише при точності ≥ рік | 95 / 81 |
+| `birth_place_uk` | uk-мітка P19 | 93 |
+| `portrait_file` | перший файл Commons з P18 (буває не портрет — марка, монета, твір) | 58 |
+| `movements_uk` | uk-мітки P135 через `; ` | 29 |
+| `bio_uk`, `bio_source` | вступ статті ukwiki: цілі абзаци до ≥ 600 символів, максимум ~1500; без наголосів і артефактів шаблонів. `ukwiki` / `texts_csv` (перший абзац з `texts.csv`, лише для перевіреного csv-QID) / `none` | ukwiki 91, none 11; медіана 295 символів |
+| `ukwiki_title` | назва статті ukwiki | 91 |
+| `match_note` | як знайдено QID або чому його немає | — |
+
+QID з пошуку (`wbsearchentities` uk/en за іменем і словами `wikiart_slug`, далі повнотекстовий
+пошук Wikidata) приймається, лише якщо кандидат один і він людина (P31 = Q5), митець (P106 або
+опис) і пов'язаний з Україною (P27 = Україна; або СРСР / Російська імперія / Австро-Угорщина /
+УРСР і місце народження в сучасній Україні; або «україн…» в uk-описі). Так само перевірено
+QID з `artists.csv`: п'ять не пройшли — у Bashkirtseff це персонаж п'єси, у Kuznetsov ботанік,
+у Belik співак (для перших двох знайдено правильні QID), у Isupov і Kinder Album немає ознак
+митця. Без QID лишились: Henryk Streng (кандидат Marek Włodarski — лише польське громадянство),
+Sergey Belik, Ilya Isupov, Kinder Album, Danil Nemirovsky, EtchingRoom1 (нічого не знайдено),
+Babak-Matveev (дует, не людина).
+Дані Wikidata змінюються — після перезапуску цифри можуть трохи відрізнятись.

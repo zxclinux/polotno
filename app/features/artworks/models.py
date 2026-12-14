@@ -1,4 +1,4 @@
-from sqlalchemy import ForeignKey, String, Text
+from sqlalchemy import ForeignKey, String, Text, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -13,6 +13,18 @@ class Artist(Base):
     wikiart_slug: Mapped[str] = mapped_column(String(200), unique=True)
     nationality: Mapped[str] = mapped_column(String(32))
     bio: Mapped[str | None] = mapped_column(Text)
+    name_uk: Mapped[str | None] = mapped_column(String(200))
+    birth_year: Mapped[int | None]
+    death_year: Mapped[int | None]
+    birth_place: Mapped[str | None] = mapped_column(String(200))
+    portrait_file: Mapped[str | None] = mapped_column(String(300))
+    movements: Mapped[str | None] = mapped_column(String(500))
+    wikipedia_url: Mapped[str | None] = mapped_column(String(500))
+    is_person: Mapped[bool] = mapped_column(server_default=true())
+
+    @property
+    def display_name(self) -> str:
+        return self.name_uk or self.name
 
 
 class Artwork(Base):
