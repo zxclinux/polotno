@@ -1,7 +1,5 @@
 import { bindReactions } from "./reactions.js";
 
-const sort = document.querySelector('.toolbar select[name="sort"]');
-sort?.addEventListener("change", () => sort.form.requestSubmit());
 
 // Filter lists: one open at a time; Escape or a click outside closes it.
 const dropdowns = [...document.querySelectorAll(".dd")];
