@@ -13,13 +13,15 @@ from app.features.artworks.models import Artist, Artwork, Interaction, Reaction,
 from app.features.artworks.schemas import CatalogQuery, SortKey
 
 PAGE_SIZE = 24
+# artworks.id is a Postgres integer: larger ids can't exist, and asyncpg rejects them outright.
+MAX_ARTWORK_ID = 2**31 - 1
 FACETS = ("genre", "style", "era")
 
 
 async def set_reaction(
     session: AsyncSession, user_id: int, artwork_id: int, value: ReactionValue | None
 ) -> ReactionValue | None:
-    if await session.get(Artwork, artwork_id) is None:
+    if artwork_id > MAX_ARTWORK_ID or await session.get(Artwork, artwork_id) is None:
         raise ArtworkNotFoundError
     current = await session.get(Reaction, (user_id, artwork_id))
     if (current.value if current else None) == value:
@@ -172,6 +174,8 @@ async def catalog(session: AsyncSession, query: CatalogQuery, seed: str) -> Cata
 
 
 async def artwork_detail(session: AsyncSession, artwork_id: int) -> Artwork:
+    if artwork_id > MAX_ARTWORK_ID:
+        raise ArtworkNotFoundError
     work = await session.scalar(
         select(Artwork).options(selectinload(Artwork.artist)).where(Artwork.id == artwork_id)
     )

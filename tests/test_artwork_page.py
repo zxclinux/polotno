@@ -55,7 +55,15 @@ async def test_artwork_page_renders_and_records_view(
     assert views == 1
 
 
-@pytest.mark.parametrize("path", ["/artworks/2000000000", "/artworks/abc"])
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/artworks/2000000000",
+        "/artworks/abc",
+        "/artworks/2147483648",
+        "/artworks/99999999999999999999",
+    ],
+)
 async def test_missing_and_non_numeric_id_are_404_pages(member: AsyncClient, path: str) -> None:
     response = await member.get(path)
 

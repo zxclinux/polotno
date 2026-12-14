@@ -59,11 +59,10 @@ async def authenticate(session: AsyncSession, form: LoginForm) -> User:
     return user
 
 
-async def complete_onboarding(session: AsyncSession, user_id: int) -> None:
-    profile = await session.get(Profile, user_id)
-    if profile is not None:
-        profile.onboarding_completed = True
-        await session.commit()
+async def complete_onboarding(session: AsyncSession, user: User) -> None:
+    """`user` must come with its profile loaded (as `current_user` gives it)."""
+    user.profile.onboarding_completed = True
+    await session.commit()
 
 
 async def get_user(session: AsyncSession, user_id: int) -> User | None:

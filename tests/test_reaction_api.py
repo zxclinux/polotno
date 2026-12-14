@@ -78,3 +78,13 @@ async def test_artwork_page_marks_dislike(client: AsyncClient, artwork: Artwork)
 
     assert f'data-artwork-id="{artwork.id}" data-value="dislike" aria-pressed="true"' in page.text
     assert f'data-artwork-id="{artwork.id}" data-value="like" aria-pressed="false"' in page.text
+
+
+async def test_put_reaction_out_of_range_id_is_404(client: AsyncClient) -> None:
+    await join(client)
+
+    response = await client.put(
+        "/api/artworks/99999999999999999999/reaction", json={"value": "like"}
+    )
+
+    assert response.status_code == 404

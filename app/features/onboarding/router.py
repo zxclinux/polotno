@@ -21,5 +21,5 @@ async def onboarding(request: Request, _: CurrentUser) -> HTMLResponse:
 async def skip_onboarding(
     user: CurrentUser, session: Annotated[AsyncSession, Depends(get_session)]
 ) -> RedirectResponse:
-    await complete_onboarding(session, user.id)
+    await complete_onboarding(session, user)
     return RedirectResponse("/catalog", status_code=status.HTTP_303_SEE_OTHER)
