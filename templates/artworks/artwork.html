@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "artworks/_card.html" import card %}
+{% block title %}{{ work.title }} · Polotno{% endblock %}
+{% set artist = work.artist %}
+{% set bio_title = "Біографія автора" if artist.is_person else "Про автора" %}
+{% block content %}
+<section class="section wrap">
+  <nav class="crumbs" aria-label="Навігація">
+    <a href="/catalog">Каталог</a><span class="sep" aria-hidden="true">/</span>
+    {% if work.style %}{% set term = terms(work.style)[0] %}
+    <a href="/catalog?style={{ term | urlencode }}">{{ style_label(term) }}</a><span class="sep" aria-hidden="true">/</span>
+    {% elif work.genre %}{% set term = terms(work.genre)[0] %}
+    <a href="/catalog?genre={{ term | urlencode }}">{{ genre_label(term) }}</a><span class="sep" aria-hidden="true">/</span>
+    {% endif %}
+    <span aria-current="page">{{ work.title }}</span>
+  </nav>
+
+  <div class="detail">
+    <div class="big">
+      {% if work.image_n is not none %}
+      <img src="{{ work.image_n | image_url('full') }}" alt="{{ work.title }}">
+      {% else %}
+      <span>Немає зображення</span>
+      {% endif %}
+    </div>
+
+    <div class="tabbed">
+      <div class="tabs" role="tablist" hidden>
+        <button role="tab" id="tab-about" aria-controls="panel-about" aria-selected="true">Про твір</button>
+        <button role="tab" id="tab-bio" aria-controls="panel-bio" aria-selected="false" tabindex="-1">{{ bio_title }}</button>
+      </div>
+
+      <section class="panel" id="panel-about" role="tabpanel" aria-labelledby="tab-about">
+        <h1 class="d-title">{{ work.title }}</h1>
+        <p class="d-sub">{{ [artist.display_name, work.year] | select | join(" · ") }}</p>
+        <div class="kv"><span class="k">Художник</span><span class="v">{{ artist.display_name }}</span></div>
+        {% if work.year %}<div class="kv"><span class="k">Рік</span><span class="v">{{ work.year }}</span></div>{% endif %}
+        {% if work.style %}<div class="kv"><span class="k">Стиль</span><span class="v">{{ style_label(work.style) }}</span></div>{% endif %}
+        {% if work.genre %}<div class="kv"><span class="k">Жанр</span><span class="v">{{ genre_label(work.genre) }}</span></div>{% endif %}
+        {% set era = era_of(work.year) %}
+        {% if era %}<div class="kv"><span class="k">Епоха</span><span class="v"><a href="/catalog?era={{ era }}">{{ era_label(era) }}</a></span></div>{% endif %}
+        <div class="kv"><span class="k">Джерело</span><span class="v">
+          {% set source = "WikiArt" if work.source == "wikiart" else "Wikidata" %}
+          {% if work.source_image_url %}<a href="{{ work.source_image_url }}" rel="noopener" target="_blank">{{ source }}</a>{% else %}{{ source }}{% endif %}
+        </span></div>
+        <div class="d-actions">
+          <button class="btn btn-primary d-react" type="button" data-artwork-id="{{ work.id }}" data-value="like" aria-pressed="{{ 'true' if reactions.get(work.id) == 'like' else 'false' }}" hidden>Подобається</button>
+          <button class="d-like d-react" type="button" data-artwork-id="{{ work.id }}" data-value="dislike" aria-pressed="{{ 'true' if reactions.get(work.id) == 'dislike' else 'false' }}" hidden>Не моє</button>
+        </div>
+      </section>
+
+      <section class="panel bio" id="panel-bio" role="tabpanel" aria-labelledby="tab-bio">
+        <h2 class="bio-title">{{ bio_title }}</h2>
+        {% if artist.is_person and artist.portrait_file %}
+        <img class="portrait" src="{{ artist.portrait_file | portrait_url }}" alt="{{ artist.display_name }}" loading="lazy" width="120">
+        {% endif %}
+        <p class="bio-name">{{ artist.display_name }}</p>
+        {% if artist.is_person %}
+        {% if artist.birth_year %}<p class="bio-fact">{{ artist.birth_year }}{% if artist.death_year %}–{{ artist.death_year }}{% endif %}</p>{% endif %}
+        {% if artist.birth_place %}<p class="bio-fact">Місце народження: {{ artist.birth_place }}</p>{% endif %}
+        {% endif %}
+        {% if artist.movements %}<p class="bio-fact">Напрями: {{ artist.movements }}</p>{% endif %}
+        {% if artist.bio %}
+        {% for paragraph in artist.bio.split("\n") if paragraph.strip() %}<p>{{ paragraph }}</p>{% endfor %}
+        {% if artist.wikipedia_url %}<p><a href="{{ artist.wikipedia_url }}" rel="noopener" target="_blank">Вікіпедія</a></p>{% endif %}
+        {% else %}
+        <p class="bio-fact">Біографії поки немає</p>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+
+  {% if similar %}
+  <section class="similar">
+    <h2>Схожі твори</h2>
+    <div class="grid">{% for item in similar %}{{ card(item, reactions.get(item.id)) }}{% endfor %}</div>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}<script type="module" src="{{ url_for('static', path='js/artwork.js').path }}"></script>{% endblock %}

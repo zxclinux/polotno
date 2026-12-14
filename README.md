@@ -27,7 +27,8 @@ uv run ruff check --fix . && uv run ruff format . && uv run mypy app && uv run p
 ## Дані
 Сирі дані лежать у `data/raw/` (не в git, див. `docs/DATA.md`). Перебудувати артефакти:
 ```bash
-uv run python -m scripts.seed_artworks     # artists + artworks у БД
+uv run python -m scripts.enrich_artists    # Wikidata + укрвікі → artists_enriched.csv (~3 хв)
+uv run python -m scripts.seed_artworks     # artists + artworks у БД (upsert, реакції не чіпає)
 uv run python -m scripts.build_embeddings  # app/data/embeddings.npz
 uv run python -m scripts.upload_images     # WebP у bucket `artworks`
 ```
@@ -36,4 +37,4 @@ uv run python -m scripts.upload_images     # WebP у bucket `artworks`
 - Залежності без dev/scripts: `uv sync --frozen --no-default-groups`.
 - Міграції на деплої: `uv run --no-default-groups alembic upgrade head`.
 - Старт: `uv run --no-default-groups uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips '*'`.
-- Env: `DATABASE_URL_UNPOOLED` (без лапок), `JWT_SECRET` (`secrets.token_urlsafe(48)`; зміна секрету розлогінює всіх). Keepalive пінгує `/healthz`, який не чіпає БД.
+- Env: `DATABASE_URL_UNPOOLED` (без лапок), `AWS_ENDPOINT_URL_S3` (публічна адреса сховища зображень), `JWT_SECRET` (`secrets.token_urlsafe(48)`; зміна секрету розлогінює всіх). Keepalive пінгує `/healthz`, який не чіпає БД.

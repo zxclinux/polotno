@@ -1,0 +1,16 @@
+{% macro pager(query, page) %}
+{% if page.pages > 1 %}
+<nav class="pager" aria-label="Сторінки каталогу">
+  {% if page.page > 1 %}<a class="pg-step" href="{{ catalog_url(query, page=page.page - 1) }}" rel="prev" aria-label="Попередня сторінка">‹</a>{% endif %}
+  <span class="pg-numbers">
+    {% for number in page_links(page.page, page.pages) %}
+    {% if number is none %}<span class="pg-gap" aria-hidden="true">…</span>
+    {% elif number == page.page %}<span class="pg-num" aria-current="page">{{ number }}</span>
+    {% else %}<a class="pg-num" href="{{ catalog_url(query, page=number) }}">{{ number }}</a>{% endif %}
+    {% endfor %}
+  </span>
+  <span class="pg-compact">сторінка {{ page.page }} з {{ page.pages }}</span>
+  {% if page.page < page.pages %}<a class="pg-step" href="{{ catalog_url(query, page=page.page + 1) }}" rel="next" aria-label="Наступна сторінка">›</a>{% endif %}
+</nav>
+{% endif %}
+{% endmacro %}

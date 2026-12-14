@@ -24,3 +24,10 @@ async def finish_onboarding(session: AsyncSession, email: str) -> None:
         update(Profile).where(Profile.user_id == user_id).values(onboarding_completed=True)
     )
     await session.commit()
+
+
+async def join(client: AsyncClient) -> AsyncClient:
+    """Signs up and skips onboarding, so catalog pages open."""
+    await sign_up(client)
+    await client.post("/onboarding/skip")
+    return client

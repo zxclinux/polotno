@@ -59,6 +59,12 @@ async def authenticate(session: AsyncSession, form: LoginForm) -> User:
     return user
 
 
+async def complete_onboarding(session: AsyncSession, user: User) -> None:
+    """`user` must come with its profile loaded (as `current_user` gives it)."""
+    user.profile.onboarding_completed = True
+    await session.commit()
+
+
 async def get_user(session: AsyncSession, user_id: int) -> User | None:
     return await session.scalar(
         select(User).options(selectinload(User.profile)).where(User.id == user_id)
