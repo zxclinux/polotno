@@ -161,3 +161,15 @@ async def test_no_applied_bar_without_filters(member: AsyncClient, marker: str) 
     response = await member.get("/catalog", params={"q": marker})
 
     assert 'class="applied"' not in response.text
+
+
+async def test_sort_is_a_dropdown_with_clear_labels(member: AsyncClient, marker: str) -> None:
+    response = await member.get("/catalog", params={"q": marker, "sort": "old"})
+
+    summary = section(response.text, 'id="filter-sort"', "</summary>")
+    assert "Сортування" in summary
+    assert "Спершу давніші" in summary
+    links = section(response.text, 'aria-labelledby="filter-sort"', "</div>")
+    assert re.search(r'href="[^"]*sort=title[^"]*"[^>]*>\s*<span>За назвою', links)
+    assert re.search(r'aria-current="true"><span>Спершу давніші', links)
+    assert "<select" not in response.text

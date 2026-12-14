@@ -5,26 +5,32 @@
 
 {% set dimensions = [("genre", "Жанр", genre_label), ("style", "Стиль", style_label), ("era", "Епоха", era_label)] %}
 
-{% macro dropdown(name, title, label) %}
-<details class="dd">
-  <summary class="pill" id="filter-{{ name }}">{{ title }}{% if query[name] %}: <strong>{{ label(query[name]) }}</strong>{% endif %}
+{% set sort_labels = {"default": "Добірка", "new": "Спершу новіші", "old": "Спершу давніші", "title": "За назвою А–Я"} %}
+
+{% macro dd(name, title, current, end=False) %}
+<details class="dd{{ ' dd-end' if end }}">
+  <summary class="pill" id="filter-{{ name }}">{{ title }}{% if current %}: <strong>{{ current }}</strong>{% endif %}
     <svg class="chev" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.2 7.2a.75.75 0 0 1 1.06 0L10 10.94l3.74-3.74a.75.75 0 1 1 1.06 1.06l-4.27 4.27a.75.75 0 0 1-1.06 0L5.2 8.26a.75.75 0 0 1 0-1.06Z"/></svg>
   </summary>
-  <div class="dd-panel" role="group" aria-labelledby="filter-{{ name }}">
-    <a class="dd-item" href="{{ catalog_url(query, **{name: None}) }}"{% if not query[name] %} aria-current="true"{% endif %}><span>Усі</span></a>
-    {% for value, count in page.facets[name] %}
-    {% set active = query[name] == value %}
-    <a class="dd-item" href="{{ catalog_url(query, **{name: None if active else value}) }}"{% if active %} aria-current="true"{% endif %}><span>{{ label(value) }}</span><span class="n">{{ count | thousands }}</span></a>
-    {% endfor %}
-  </div>
+  <div class="dd-panel" role="group" aria-labelledby="filter-{{ name }}">{{ caller() }}</div>
 </details>
+{% endmacro %}
+
+{% macro facet_dropdown(name, title, label) %}
+{% call dd(name, title, label(query[name]) if query[name] else "") %}
+  <a class="dd-item" href="{{ catalog_url(query, **{name: None}) }}"{% if not query[name] %} aria-current="true"{% endif %}><span>Усі</span></a>
+  {% for value, count in page.facets[name] %}
+  {% set active = query[name] == value %}
+  <a class="dd-item" href="{{ catalog_url(query, **{name: None if active else value}) }}"{% if active %} aria-current="true"{% endif %}><span>{{ label(value) }}</span><span class="n">{{ count | thousands }}</span></a>
+  {% endfor %}
+{% endcall %}
 {% endmacro %}
 
 {% block content %}
 <section class="section wrap">
   <h1 class="cat-h">Весь каталог</h1>
   <form class="toolbar" method="get" action="/catalog" role="search">
-    {% for name in ("genre", "style", "era") %}{% if query[name] %}
+    {% for name in ("genre", "style", "era", "sort") %}{% if query[name] and query[name] != "default" %}
     <input type="hidden" name="{{ name }}" value="{{ query[name] }}">
     {% endif %}{% endfor %}
     <label class="search">
@@ -33,16 +39,13 @@
       <input type="search" name="q" value="{{ query.q }}" placeholder="Пошук за художником або назвою">
     </label>
     <div class="filter-bar">
-      {% for name, title, label in dimensions %}{{ dropdown(name, title, label) }}{% endfor %}
+      {% for name, title, label in dimensions %}{{ facet_dropdown(name, title, label) }}{% endfor %}
     </div>
-    <label class="sortsel">Сортувати
-      <select name="sort">
-        {% for key, label in [("default", "Добірка"), ("new", "спершу новіші"), ("old", "спершу старіші"), ("title", "за назвою")] %}
-        <option value="{{ key }}"{% if query.sort == key %} selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <noscript><button class="btn btn-outline" type="submit">Застосувати</button></noscript>
+    {% call dd("sort", "Сортування", sort_labels[query.sort], end=True) %}
+      {% for key, label in sort_labels.items() %}
+      <a class="dd-item" href="{{ catalog_url(query, sort=key) }}"{% if query.sort == key %} aria-current="true"{% endif %}><span>{{ label }}</span></a>
+      {% endfor %}
+    {% endcall %}
   </form>
 
   {% if query.genre or query.style or query.era %}
