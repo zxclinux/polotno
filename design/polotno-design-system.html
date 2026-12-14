@@ -1,0 +1,196 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Polotno · Дизайн-система</title>
+<meta name="claude:search" content="Design-system reference for Polotno (Kolyska style): colour tokens with roles and hex values, the Inter type scale, button variants and states, form fields, square-corner radii, spacing scale, icon set, and tone-of-voice do/don't. Warm cream ground, brick-red accents.">
+<style>
+/* Layout: single-column reference doc, cream world (Kolyska), square corners. */
+:root{
+  --base:#fdf8ee; --surface:#f6f1e6; --ink:#17140f; --ink-panel:#14161a;
+  --muted:#59554f; --muted-2:#8a857c; --line:#e4dccb;
+  --red-600:#962720; --red-500:#c8342a; --gold:#e3b21f;
+  --placeholder:#e7e1d3; --dark:#38352f; --on-dark:#f1ece1;
+  --ok:#6f7a42;
+  --maxw:980px; --gut:max(20px,env(safe-area-inset-left,0px)); --gut-r:max(20px,env(safe-area-inset-right,0px));
+  --f:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{background:var(--base);color:var(--ink);font-family:var(--f);line-height:1.55}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--base);z-index:40}
+h1,h2,h3{margin:0;text-wrap:balance;font-weight:700;letter-spacing:-.01em}
+.wrap{max-width:var(--maxw);margin:0 auto;padding-left:var(--gut);padding-right:var(--gut-r)}
+
+.top{border-bottom:1px solid var(--line)}
+.top .wrap{padding-block:clamp(40px,8vw,72px)}
+.brand{font-size:20px;font-weight:700;color:var(--gold)}
+.top h1{font-size:clamp(32px,6vw,52px);line-height:1.02;margin:18px 0 14px}
+.top p{color:var(--muted);max-width:60ch;font-size:17px}
+
+.sec{border-bottom:1px solid var(--line)}
+.sec .wrap{padding-block:clamp(36px,6vw,60px)}
+.sec h2{font-size:clamp(22px,3.5vw,30px)}
+.sec .sub{color:var(--muted);margin-top:8px;max-width:62ch}
+.eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted-2)}
+
+/* colors */
+.pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;margin-top:28px}
+.col{border:1px solid var(--line)}
+.col .chip{height:84px}
+.col .info{padding:12px 14px}
+.col .info b{display:block;font-size:15px}
+.col .info code{font-size:13px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+.col .info small{display:block;color:var(--muted-2);font-size:12px;margin-top:6px}
+
+/* type */
+.type .row{display:flex;align-items:baseline;gap:20px;border-bottom:1px solid var(--line);padding:18px 0;flex-wrap:wrap}
+.type .tag{flex:none;width:120px;color:var(--muted-2);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+
+/* buttons / fields */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:52px;padding:0 22px;font-size:16px;font-weight:500;cursor:pointer;border:1px solid transparent;font-family:inherit}
+.btn svg{width:20px;height:20px}
+.btn-primary{background:var(--red-600);color:var(--base)}
+.btn-primary:hover{background:#7f2019}
+.btn-outline{background:transparent;color:var(--ink);border-color:var(--ink)}
+.btn-outline:hover{background:var(--ink);color:var(--base)}
+.btn-ghost{background:transparent;color:var(--red-500);padding:0;height:auto}
+.specimen{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:24px}
+.note{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 28px;margin-top:22px;color:var(--muted);font-size:14px}
+.note b{color:var(--ink);font-weight:500}
+.input{width:100%;max-width:360px;height:52px;padding:0 16px;background:var(--base);border:1px solid var(--line);font-size:16px;font-family:inherit;color:var(--ink);margin-top:22px}
+.input:focus{outline:2px solid var(--red-600);outline-offset:-1px;border-color:var(--red-600)}
+
+/* radii + spacing */
+.radii{display:flex;gap:26px;flex-wrap:wrap;margin-top:26px}
+.radii div{font-size:13px;color:var(--muted);text-align:center}
+.radii i{display:block;width:64px;height:64px;background:var(--placeholder);border:1px solid var(--line);margin-bottom:10px}
+.space{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-top:26px}
+.space div{text-align:center;font-size:12px;color:var(--muted)}
+.space i{display:block;background:var(--red-600);width:20px;margin:0 auto 8px}
+
+/* icons */
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:14px;margin-top:26px}
+.icons div{border:1px solid var(--line);aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:12px;color:var(--muted)}
+.icons svg{width:26px;height:26px;color:var(--red-600)}
+
+/* do/dont */
+.dd{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:26px}
+.dd .box{border:1px solid var(--line);padding:20px}
+.dd h3{font-size:14px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:12px}
+.dd .do h3{color:var(--ok)} .dd .dont h3{color:var(--red-500)}
+.dd ul{margin:0;padding-left:18px;color:var(--muted);font-size:15px;display:flex;flex-direction:column;gap:8px}
+.foot .wrap{padding-block:34px;color:var(--muted-2);font-size:13px}
+@media(max-width:620px){.dd{grid-template-columns:1fr}}
+</style>
+
+<header class="top"><div class="wrap">
+  <div class="brand">Polotno</div>
+  <h1>Дизайн-система</h1>
+  <p>Візуальна мова перенесена зі стилю галереї «Kolyska»: тепле кремове тло, цегляно-червоні акценти, єдина золота позначка, чистий гротеск Inter і квадратні форми. Усі компоненти застосунку будуються з цих токенів.</p>
+</div></header>
+
+<!-- COLORS -->
+<section class="sec"><div class="wrap">
+  <p class="eyebrow">01 · Кольори</p>
+  <h2>Палітра за ролями</h2>
+  <p class="sub">Компоненти беруть колір за роллю, а не сирий hex. Цегляний — для дій і акцентів, золотий — лише для лого.</p>
+  <div class="pal">
+    <div class="col"><div class="chip" style="background:#fdf8ee;border-bottom:1px solid var(--line)"></div><div class="info"><b>Base</b><code>#fdf8ee</code><small>Тло кожного екрана</small></div></div>
+    <div class="col"><div class="chip" style="background:#f6f1e6"></div><div class="info"><b>Surface</b><code>#f6f1e6</code><small>Легке підняте тло, бульбашки</small></div></div>
+    <div class="col"><div class="chip" style="background:#17140f"></div><div class="info"><b>Ink</b><code>#17140f</code><small>Основний текст</small></div></div>
+    <div class="col"><div class="chip" style="background:#59554f"></div><div class="info"><b>Muted</b><code>#59554f</code><small>Підписи, другорядний текст</small></div></div>
+    <div class="col"><div class="chip" style="background:#962720"></div><div class="info"><b>Red 600</b><code>#962720</code><small>Заливка кнопок, імена художників</small></div></div>
+    <div class="col"><div class="chip" style="background:#c8342a"></div><div class="info"><b>Red 500</b><code>#c8342a</code><small>Активний пункт меню, текст-лінки</small></div></div>
+    <div class="col"><div class="chip" style="background:#e3b21f"></div><div class="info"><b>Gold</b><code>#e3b21f</code><small>Лише лого «Polotno»</small></div></div>
+    <div class="col"><div class="chip" style="background:#e4dccb"></div><div class="info"><b>Line</b><code>#e4dccb</code><small>Тонкі лінії, рамки</small></div></div>
+  </div>
+</div></section>
+
+<!-- TYPE -->
+<section class="sec type"><div class="wrap">
+  <p class="eyebrow">02 · Типографіка</p>
+  <h2>Inter — один гротеск, кирилиця</h2>
+  <p class="sub">Заміна Helvetica Now з оригіналу. Заголовки — 700, інтерфейс — 400/500, мітки — великими з розрядкою.</p>
+  <div class="row"><span class="tag">Display · 44/700</span><span style="font-size:40px;font-weight:700;letter-spacing:-.01em">Марія Примаченко</span></div>
+  <div class="row"><span class="tag">Title · 28/700</span><span style="font-size:28px;font-weight:700">Карта стильових кластерів</span></div>
+  <div class="row"><span class="tag">Subtitle · 20/500</span><span style="font-size:20px;font-weight:500">Назва твору в каталозі</span></div>
+  <div class="row"><span class="tag">Body · 16/400</span><span style="font-size:16px">Основний текст інтерфейсу й описів творів.</span></div>
+  <div class="row"><span class="tag">Label · 12/500</span><span style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)">Підпис · мітка · розділ</span></div>
+</div></section>
+
+<!-- BUTTONS -->
+<section class="sec"><div class="wrap">
+  <p class="eyebrow">03 · Кнопки</p>
+  <h2>Три варіанти, квадратні</h2>
+  <p class="sub">Головна дія — одна цегляна кнопка на екран. Решта — контурна або текстова зі стрілкою.</p>
+  <div class="specimen">
+    <button class="btn btn-primary">Детальніше
+      <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.22 14.78a.75.75 0 0 0 1.06 0l7.22-7.22v5.69a.75.75 0 0 0 1.5 0v-7.5a.75.75 0 0 0-.75-.75h-7.5a.75.75 0 0 0 0 1.5h5.69l-7.22 7.22a.75.75 0 0 0 0 1.06Z"/></svg>
+    </button>
+    <button class="btn btn-outline">Усі художники</button>
+    <button class="btn btn-ghost">Читати далі
+      <svg viewBox="0 0 20 20" fill="currentColor" style="width:18px;height:18px"><path fill-rule="evenodd" d="M5.22 14.78a.75.75 0 0 0 1.06 0l7.22-7.22v5.69a.75.75 0 0 0 1.5 0v-7.5a.75.75 0 0 0-.75-.75h-7.5a.75.75 0 0 0 0 1.5h5.69l-7.22 7.22a.75.75 0 0 0 0 1.06Z"/></svg>
+    </button>
+  </div>
+  <div class="note">
+    <span><b>Primary</b> · заливка Red 600, текст Base. Hover темніший.</span>
+    <span><b>Outline</b> · рамка Ink, інверсія на hover.</span>
+    <span><b>Ghost</b> · текст Red 500 зі стрілкою, без тла.</span>
+    <span><b>Висота</b> · 52px (компактна 44px), кут 0.</span>
+  </div>
+  <p class="eyebrow" style="margin-top:38px">Поле вводу</p>
+  <input class="input" placeholder="ти@пошта.com">
+</div></section>
+
+<!-- SHAPE -->
+<section class="sec"><div class="wrap">
+  <p class="eyebrow">04 · Форма й ритм</p>
+  <h2>Квадратні кути, крок 4</h2>
+  <p class="sub">Радіус 0 — головна прикмета стилю. Заокруглення лишається тільки бейджам (4px) та аватарам.</p>
+  <div class="radii">
+    <div><i style="border-radius:0"></i>Картки · 0</div>
+    <div><i style="border-radius:4px"></i>Бейдж · 4</div>
+    <div><i style="border-radius:999px"></i>Аватар · ∞</div>
+  </div>
+  <p class="eyebrow" style="margin-top:38px">Відступи</p>
+  <div class="space">
+    <div><i style="height:4px"></i>4</div><div><i style="height:8px"></i>8</div><div><i style="height:12px"></i>12</div>
+    <div><i style="height:16px"></i>16</div><div><i style="height:24px"></i>24</div><div><i style="height:32px"></i>32</div>
+    <div><i style="height:48px"></i>48</div><div><i style="height:80px"></i>80</div>
+  </div>
+</div></section>
+
+<!-- ICONS -->
+<section class="sec"><div class="wrap">
+  <p class="eyebrow">05 · Іконки</p>
+  <h2>Тонкі лінійні, без емодзі</h2>
+  <p class="sub">Один стиль (heroicons), колір Red 600 або Ink. Емодзі як іконки не використовуються.</p>
+  <div class="icons">
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s-7.5-4.6-10-9.1C.5 8.6 2 5 5.5 5 7.8 5 9.2 6.3 12 9c2.8-2.7 4.2-4 6.5-4C22 5 23.5 8.6 22 11.9 19.5 16.4 12 21 12 21Z"/></svg>Лайк</div>
+    <div><svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.22 14.78a.75.75 0 0 0 1.06 0l7.22-7.22v5.69a.75.75 0 0 0 1.5 0v-7.5a.75.75 0 0 0-.75-.75h-7.5a.75.75 0 0 0 0 1.5h5.69l-7.22 7.22a.75.75 0 0 0 0 1.06Z"/></svg>Перехід</div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Пошук</div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 20a8 8 0 0 1 16 0z"/></svg>Профіль</div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5h16v14H4z M4 15l5-5 4 4 3-3 4 4"/></svg>Твір</div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 10h8M8 14h5"/><path d="M4 5h16v12H9l-5 4z"/></svg>Чат</div>
+  </div>
+</div></section>
+
+<!-- TONE -->
+<section class="sec"><div class="wrap">
+  <p class="eyebrow">06 · Тон і копірайтинг</p>
+  <h2>Коротко, тепло, українською</h2>
+  <div class="dd">
+    <div class="box do"><h3>Робити</h3><ul>
+      <li>Короткі прямі фрази: «Дібрано для тебе».</li>
+      <li>Імена художників і назви творів повністю.</li>
+      <li>Дії дієсловом: «Пройти тест», «Надіслати».</li>
+      <li>Одна головна кнопка на екран.</li>
+    </ul></div>
+    <div class="box dont"><h3>Не робити</h3><ul>
+      <li>Канцелярит і довгі пояснення в кнопках.</li>
+      <li>Золотий колір будь-де, крім лого.</li>
+      <li>Заокруглені картки й тіні-ореоли.</li>
+      <li>Емодзі замість іконок.</li>
+    </ul></div>
+  </div>
+</div></section>
+
+<footer class="foot"><div class="wrap">Polotno · дизайн-система на основі стилю Kolyska</div></footer>

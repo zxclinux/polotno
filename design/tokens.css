@@ -1,0 +1,38 @@
+/* Polotno design tokens — Kolyska style. Copy to static/css/tokens.css.
+   Committed single light world: square corners, cream ground, brick-red accents.
+   Components must use these tokens, never raw hex. */
+:root{
+  /* surfaces + text */
+  --base:#fdf8ee;        /* page ground, every screen */
+  --surface:#f6f1e6;     /* raised cream: toolbars, panels, bot bubbles */
+  --surface-2:#efe8d8;
+  --ink:#17140f;         /* primary text */
+  --ink-panel:#14161a;   /* panel values */
+  --muted:#59554f;       /* labels, secondary text */
+  --muted-2:#8a857c;     /* captions */
+  --line:#e4dccb;        /* hairlines */
+  --line-2:#d8cfba;      /* stronger field borders */
+
+  /* accents */
+  --red-600:#962720;     /* button fill, artist names */
+  --red-500:#c8342a;     /* active nav, text links */
+  --gold:#e3b21f;        /* wordmark only */
+
+  /* misc */
+  --placeholder:#e7e1d3; --placeholder-2:#ddd4c0; --placeholder-ink:#b7ad98;
+  --dark:#38352f; --on-dark:#f1ece1; --ok:#6f7a42;
+
+  /* categorical (cluster viz) — earthy, tuned to cream */
+  --c1:#962720; --c2:#c58a1e; --c3:#6f7a42; --c4:#3f6b6e;
+  --c5:#8a5a86; --c6:#b5612f; --c7:#4a6a8f; --c8:#7c7366;
+
+  /* depth, layout, type */
+  --shadow:0 10px 30px -18px rgba(23,20,15,.45);
+  --maxw:1280px;
+  --gut:max(16px,env(safe-area-inset-left,0px));
+  --gut-r:max(16px,env(safe-area-inset-right,0px));
+  --r-badge:4px;           /* only badges; everything else radius 0; avatars are circles */
+  --f:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  color-scheme:light;
+}
+/* type scale: Display 40/700 · Title 28/700 · Subtitle 20/500 · Body 16/400 · Label 12/500 caps */
