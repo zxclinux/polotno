@@ -12,7 +12,7 @@ for the task you are on. Pick up visual details from `design/` (do not invent UI
 - **DB:** Neon PostgreSQL (prod and dev). Auth: own JWT (access + refresh) + bcrypt.
 - **ML:** CLIP embeddings are precomputed offline and shipped as a file; the app never loads
   CLIP/torch at request time. Recommendations are vector math over that matrix (numpy).
-- **Agent:** LLM via an external API (Gemini or Groq), with read-only DB access.
+- **Agent:** LLM via the OpenAI API, with read-only DB access.
 - Layout and repo structure: see `## Repository structure` below.
 
 ## Commands (run before saying a task is done)
@@ -71,7 +71,7 @@ polotno/
 ├── CLAUDE.md
 ├── README.md
 ├── pyproject.toml              # uv project + deps
-├── .env.example                # DATABASE_URL (Neon), JWT_SECRET, LLM_API_KEY, ...
+├── .env.example                # DATABASE_URL (Neon), JWT_SECRET, OPENAI_API_KEY, ...
 ├── alembic.ini
 ├── migrations/versions/        # Alembic migrations
 ├── app/

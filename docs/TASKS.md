@@ -74,7 +74,7 @@
 **Мета:** готові тести + генерація за природномовним запитом.
 - `services/agent.py` і `services/tests.py`: LLM через зовнішній API, інструменти (сутності,
   складність, дистрактори), readonly-БД. `tests.py` роутер + `tests.html` + `static/js/tests.js`.
-- LLM: Gemini Flash (безкоштовний тариф); Groq — запасний.
+- LLM: OpenAI API (`OPENAI_API_KEY`).
 - Таблиці `tests(id, user_id, topic, level, questions_json, created_at)` і
   `test_results(id, test_id, user_id, answers_json, score, completed_at)` у `models/test.py`.
 - Readonly агента: окрема роль у Neon лише з `SELECT` на потрібні таблиці; агент ходить окремим
