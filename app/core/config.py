@@ -12,7 +12,7 @@ class Settings(BaseSettings):
 
     # Direct (unpooled) Neon endpoint: asyncpg's prepared statements don't survive PgBouncer.
     database_url: SecretStr = Field(validation_alias="DATABASE_URL_UNPOOLED")
-    jwt_secret: SecretStr
+    jwt_secret: SecretStr = Field(min_length=32)
 
 
 @lru_cache

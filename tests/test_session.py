@@ -1,6 +1,8 @@
 from httpx import AsyncClient
+from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.features.auth.models import User
 from tests.helpers import finish_onboarding, new_email, sign_up
 
 
@@ -89,3 +91,19 @@ async def test_logged_in_user_skips_auth_pages(client: AsyncClient) -> None:
 
     assert login.status_code == register.status_code == 303
     assert login.headers["location"] == register.headers["location"] == "/"
+
+
+async def test_deleted_user_is_sent_to_login_without_loop(
+    client: AsyncClient, session: AsyncSession
+) -> None:
+    email = new_email()
+    await sign_up(client, email)
+    await session.execute(delete(User).where(User.email == email))
+    await session.commit()
+
+    home = await client.get("/")
+    login = await client.get("/login")
+
+    assert home.headers["location"] == "/login"
+    assert "access_token" not in client.cookies
+    assert login.status_code == 200

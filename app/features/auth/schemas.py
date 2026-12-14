@@ -17,7 +17,8 @@ def fits_bcrypt(password: str) -> str:
 
 Email = Annotated[EmailStr, BeforeValidator(normalize_email)]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
-NewPassword = Annotated[str, StringConstraints(min_length=8), AfterValidator(fits_bcrypt)]
+Password = Annotated[str, AfterValidator(fits_bcrypt)]
+NewPassword = Annotated[Password, StringConstraints(min_length=8)]
 
 
 class RegisterForm(BaseModel):
@@ -28,4 +29,4 @@ class RegisterForm(BaseModel):
 
 class LoginForm(BaseModel):
     email: Email
-    password: str
+    password: Password

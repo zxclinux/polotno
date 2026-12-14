@@ -3,8 +3,9 @@ from uuid import uuid4
 
 import jwt
 import pytest
+from pydantic import ValidationError
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.exceptions import InvalidTokenError
 from app.core.security import (
     create_access_token,
@@ -66,3 +67,8 @@ def test_token_signed_with_other_secret_rejected() -> None:
 
     with pytest.raises(InvalidTokenError):
         decode_access_token(token)
+
+
+def test_short_jwt_secret_is_rejected_at_startup() -> None:
+    with pytest.raises(ValidationError):
+        Settings(DATABASE_URL_UNPOOLED="postgresql://x", JWT_SECRET="short")

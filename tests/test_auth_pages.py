@@ -114,3 +114,14 @@ async def test_logout_revokes_session(client: AsyncClient, session: AsyncSession
     assert "access_token" not in client.cookies
     with pytest.raises(InvalidRefreshTokenError):
         await rotate_session(session, refresh)
+
+
+async def test_login_with_password_over_72_bytes_is_401(client: AsyncClient) -> None:
+    email = new_email()
+    await sign_up(client, email)
+    client.cookies.clear()
+
+    response = await client.post("/login", data={"email": email, "password": "ї" * 40})
+
+    assert response.status_code == 401
+    assert "Невірний пароль" in response.text

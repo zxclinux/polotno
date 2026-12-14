@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.core.db import engine
 from app.core.templates import ROOT
+from app.features.auth.cookies import clear_session_cookies
 from app.features.auth.exceptions import NotAuthenticatedError, OnboardingRequiredError
 from app.features.auth.middleware import SessionMiddleware
 from app.features.auth.router import router as auth_router
@@ -24,7 +25,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 async def to_login(request: Request, error: Exception) -> RedirectResponse:
-    return RedirectResponse("/login", status_code=status.HTTP_303_SEE_OTHER)
+    # Clear cookies too: a still-valid access token for a deleted user would otherwise bounce
+    # between /login (sees a token) and protected pages (find no user) until it expires.
+    response = RedirectResponse("/login", status_code=status.HTTP_303_SEE_OTHER)
+    clear_session_cookies(response)
+    return response
 
 
 async def to_onboarding(request: Request, error: Exception) -> RedirectResponse:
