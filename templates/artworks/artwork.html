@@ -44,8 +44,8 @@
           {% if work.source_image_url %}<a href="{{ work.source_image_url }}" rel="noopener" target="_blank">{{ source }}</a>{% else %}{{ source }}{% endif %}
         </span></div>
         <div class="d-actions">
-          <button class="btn btn-primary d-react" type="button" data-artwork-id="{{ work.id }}" data-value="like" aria-pressed="false">Подобається</button>
-          <button class="d-like d-react" type="button" data-artwork-id="{{ work.id }}" data-value="dislike" aria-pressed="false">Не моє</button>
+          <button class="btn btn-primary d-react" type="button" data-artwork-id="{{ work.id }}" data-value="like" aria-pressed="{{ 'true' if reactions.get(work.id) == 'like' else 'false' }}" hidden>Подобається</button>
+          <button class="d-like d-react" type="button" data-artwork-id="{{ work.id }}" data-value="dislike" aria-pressed="{{ 'true' if reactions.get(work.id) == 'dislike' else 'false' }}" hidden>Не моє</button>
         </div>
       </section>
 
@@ -73,7 +73,7 @@
   {% if similar %}
   <section class="similar">
     <h2>Схожі твори</h2>
-    <div class="grid">{% for item in similar %}{{ card(item) }}{% endfor %}</div>
+    <div class="grid">{% for item in similar %}{{ card(item, reactions.get(item.id)) }}{% endfor %}</div>
   </section>
   {% endif %}
 </section>

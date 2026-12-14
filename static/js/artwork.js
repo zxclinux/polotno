@@ -1,3 +1,5 @@
+import { bindReactions } from "./reactions.js";
+
 const tablist = document.querySelector(".tabs[role=tablist]");
 const tabs = [...tablist.querySelectorAll("[role=tab]")];
 
@@ -22,3 +24,5 @@ for (const tab of tabs) {
     next.focus();
   });
 }
+
+bindReactions();

@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, status
 from fastapi.exception_handlers import http_exception_handler
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -27,10 +27,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await engine.dispose()
 
 
-async def to_login(request: Request, error: Exception) -> RedirectResponse:
+async def to_login(request: Request, error: Exception) -> Response:
     # Clear cookies too: a still-valid access token for a deleted user would otherwise bounce
     # between /login (sees a token) and protected pages (find no user) until it expires.
-    response = RedirectResponse("/login", status_code=status.HTTP_303_SEE_OTHER)
+    response: Response
+    if request.url.path.startswith("/api/"):
+        response = JSONResponse({"detail": "Потрібно увійти"}, status.HTTP_401_UNAUTHORIZED)
+    else:
+        response = RedirectResponse("/login", status_code=status.HTTP_303_SEE_OTHER)
     clear_session_cookies(response)
     return response
 

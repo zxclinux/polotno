@@ -3,6 +3,7 @@ from typing import Any, Literal, get_args
 from pydantic import BaseModel, field_validator
 
 from app.features.artworks.labels import ERAS
+from app.features.artworks.models import ReactionValue
 
 SortKey = Literal["default", "new", "old", "title"]
 
@@ -42,3 +43,11 @@ class CatalogQuery(BaseModel):
     @classmethod
     def positive_page(cls, value: Any) -> int:
         return max(int(value), 1) if str(value).isdigit() else 1
+
+
+class ReactionIn(BaseModel):
+    value: ReactionValue | None
+
+
+class ReactionOut(BaseModel):
+    value: ReactionValue | None

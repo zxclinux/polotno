@@ -1,0 +1,27 @@
+// Like / dislike buttons: [data-artwork-id][data-value]. Hidden until this runs, since
+// without JS they could not do anything. State always comes from the server's answer.
+async function react(button) {
+  const id = button.dataset.artworkId;
+  const value = button.getAttribute("aria-pressed") === "true" ? null : button.dataset.value;
+  const response = await fetch(`/api/artworks/${id}/reaction`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ value }),
+  });
+  if (response.status === 401) {
+    location.assign("/login");
+    return;
+  }
+  if (!response.ok) return;
+  const result = await response.json();
+  for (const twin of document.querySelectorAll(`[data-artwork-id="${id}"]`)) {
+    twin.setAttribute("aria-pressed", String(twin.dataset.value === result.value));
+  }
+}
+
+export function bindReactions() {
+  for (const button of document.querySelectorAll("button[data-artwork-id]")) {
+    button.hidden = false;
+    button.addEventListener("click", () => react(button));
+  }
+}

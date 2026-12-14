@@ -57,7 +57,7 @@
 
   {% if page.total %}
   <p class="count">Знайдено {{ page.total | thousands }} {{ plural_uk(page.total, ("твір", "твори", "творів")) }}</p>
-  <div class="grid">{% for work in page.items %}{{ card(work) }}{% endfor %}</div>
+  <div class="grid">{% for work in page.items %}{{ card(work, reactions.get(work.id)) }}{% endfor %}</div>
   {{ pager(query, page) }}
   {% else %}
   <div class="empty">

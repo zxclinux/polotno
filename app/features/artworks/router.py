@@ -18,15 +18,17 @@ from app.features.artworks.labels import (
     style_label,
     terms,
 )
-from app.features.artworks.schemas import CatalogQuery
+from app.features.artworks.schemas import CatalogQuery, ReactionIn, ReactionOut
 from app.features.artworks.service import (
     artwork_detail,
     artworks_by_ids,
     catalog,
+    reactions_for,
     record_view,
     same_artist,
+    set_reaction,
 )
-from app.features.auth.dependencies import OnboardedUser
+from app.features.auth.dependencies import CurrentUser, OnboardedUser
 from app.ml.similarity import similar
 
 router = APIRouter()
@@ -78,7 +80,14 @@ async def catalog_page(
     query: Annotated[CatalogQuery, Query()],
 ) -> HTMLResponse:
     page = await catalog(session, query)
-    context = {"user": user, "active": "catalog", "query": query, "page": page}
+    reactions = await reactions_for(session, user.id, [work.id for work in page.items])
+    context = {
+        "user": user,
+        "active": "catalog",
+        "query": query,
+        "page": page,
+        "reactions": reactions,
+    }
     return templates.TemplateResponse(request, "artworks/catalog.html", context)
 
 
@@ -97,5 +106,23 @@ async def artwork_page(
         if similar_ids
         else await same_artist(session, work, SIMILAR_COUNT)
     )
-    context = {"user": user, "active": "catalog", "work": work, "similar": similar_works}
+    shown = [work.id, *(item.id for item in similar_works)]
+    context = {
+        "user": user,
+        "active": "catalog",
+        "work": work,
+        "similar": similar_works,
+        "reactions": await reactions_for(session, user.id, shown),
+    }
     return templates.TemplateResponse(request, "artworks/artwork.html", context)
+
+
+@router.put("/api/artworks/{artwork_id:int}/reaction")
+async def put_reaction(
+    artwork_id: int, body: ReactionIn, user: CurrentUser, session: Session
+) -> ReactionOut:
+    try:
+        value = await set_reaction(session, user.id, artwork_id, body.value)
+    except ArtworkNotFoundError as error:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Твір не знайдено") from error
+    return ReactionOut(value=value)
