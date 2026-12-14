@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -30,13 +31,18 @@ def migrated() -> None:
 
 
 @pytest.fixture(scope="session")
-async def client() -> AsyncIterator[AsyncClient]:
+async def started_app(migrated: None) -> AsyncIterator[FastAPI]:
     from app.main import app
 
-    async with (
-        app.router.lifespan_context(app),
-        AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client,
-    ):
+    async with app.router.lifespan_context(app):
+        yield app
+
+
+@pytest.fixture
+async def client(started_app: FastAPI) -> AsyncIterator[AsyncClient]:
+    # https: httpx only sends `Secure` cookies over https. One client per test = own cookie jar.
+    transport = ASGITransport(app=started_app)
+    async with AsyncClient(transport=transport, base_url="https://test") as client:
         yield client
 
 

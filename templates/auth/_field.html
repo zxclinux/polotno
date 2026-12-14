@@ -1,0 +1,11 @@
+{% macro field(name, label, type, autocomplete, placeholder="") %}
+{% set error = errors.get(name) %}
+<div class="row">
+  <label class="fld" for="{{ name }}">{{ label }}</label>
+  <input class="input" id="{{ name }}" name="{{ name }}" type="{{ type }}"
+         autocomplete="{{ autocomplete }}"{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}
+         {%- if type != "password" %} value="{{ values.get(name, '') }}"{% endif %}
+         {%- if error %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
+  {% if error %}<p class="field-error" id="{{ name }}-error" role="alert">{{ error }}</p>{% endif %}
+</div>
+{% endmacro %}

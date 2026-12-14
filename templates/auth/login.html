@@ -1,0 +1,15 @@
+{% extends "bare.html" %}
+{% from "auth/_field.html" import field with context %}
+{% block title %}Вхід · Polotno{% endblock %}
+{% block content %}
+<div class="auth"><div class="auth-card">
+  <div class="brand-xl">Polotno</div>
+  <p class="sub">Персональний простір українського мистецтва</p>
+  <form class="stack" method="post" action="/login" novalidate>
+    {{ field("email", "Пошта", "email", "email", "ти@пошта.com") }}
+    {{ field("password", "Пароль", "password", "current-password", "••••••••") }}
+    <button class="btn btn-primary" type="submit">Увійти</button>
+  </form>
+  <p class="alt">Немає акаунта? <a href="/register">Створити</a></p>
+</div></div>
+{% endblock %}

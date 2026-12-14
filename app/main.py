@@ -6,6 +6,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.core.db import engine
 from app.core.templates import ROOT
+from app.features.auth.router import router as auth_router
 from app.features.health.router import router as health_router
 from app.features.pages.router import router as pages_router
 from app.ml.embeddings import load_embeddings
@@ -22,6 +23,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Polotno", lifespan=lifespan)
     app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
     app.include_router(health_router)
+    app.include_router(auth_router)
     app.include_router(pages_router)
     return app
 
