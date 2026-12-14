@@ -19,6 +19,7 @@ from app.core.security import (
     verify_password,
 )
 from app.features.auth.exceptions import (
+    AccountNotFoundError,
     EmailTakenError,
     InvalidCredentialsError,
     InvalidRefreshTokenError,
@@ -29,9 +30,6 @@ from app.features.auth.schemas import LoginForm, RegisterForm
 # A browser can send two requests with the same refresh cookie at once; the loser sees a token
 # its twin has just rotated. Only reuse after this window is treated as theft.
 REUSE_GRACE = timedelta(seconds=30)
-
-# Checked against when the email is unknown, so the response time doesn't reveal which emails exist.
-DUMMY_HASH = hash_password("timing-equalizer")
 
 
 @dataclass(frozen=True)
@@ -54,9 +52,9 @@ async def register(session: AsyncSession, form: RegisterForm) -> User:
 
 async def authenticate(session: AsyncSession, form: LoginForm) -> User:
     user = await session.scalar(select(User).where(User.email == form.email))
-    password_hash = user.password_hash if user else DUMMY_HASH
-    matches = await run_in_threadpool(verify_password, form.password, password_hash)
-    if user is None or not matches:
+    if user is None:
+        raise AccountNotFoundError
+    if not await run_in_threadpool(verify_password, form.password, user.password_hash):
         raise InvalidCredentialsError
     return user
 

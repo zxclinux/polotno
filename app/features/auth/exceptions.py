@@ -1,3 +1,7 @@
+class AccountNotFoundError(Exception):
+    pass
+
+
 class EmailTakenError(Exception):
     pass
 

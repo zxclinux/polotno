@@ -6,9 +6,9 @@
   <div class="brand-xl">Polotno</div>
   <p class="sub">Персональний простір українського мистецтва</p>
   <form class="stack" method="post" action="/register" novalidate>
-    {{ field("name", "Як тебе називати?", "text", "given-name") }}
-    {{ field("email", "Пошта", "email", "email", "ти@пошта.com") }}
-    {{ field("password", "Пароль", "password", "new-password", "щонайменше 8 символів") }}
+    {{ field("name", "Імʼя", "text", "given-name", "Введи імʼя") }}
+    {{ field("email", "Пошта", "email", "email", "Введи пошту") }}
+    {{ field("password", "Пароль", "password", "new-password", "Введи пароль") }}
     <button class="btn btn-primary" type="submit">Створити акаунт</button>
   </form>
   <p class="alt">Вже маєш акаунт? <a href="/login">Увійти</a></p>

@@ -9,6 +9,7 @@ from app.core.db import get_session
 from app.core.templates import templates
 from app.features.auth.cookies import REFRESH_COOKIE, clear_session_cookies, set_session_cookies
 from app.features.auth.exceptions import (
+    AccountNotFoundError,
     EmailTakenError,
     InvalidCredentialsError,
     InvalidRefreshTokenError,
@@ -28,13 +29,14 @@ Session = Annotated[AsyncSession, Depends(get_session)]
 Field = Annotated[str, Form()]
 
 FIELD_ERRORS = {
-    "name": "Вкажи ім'я — до 50 символів",
+    "name": "Вкажи імʼя — до 50 символів",
     "email": "Перевір адресу пошти",
     "password": "Пароль — щонайменше 8 символів",
 }
 PASSWORD_TOO_LONG = "Пароль задовгий"
 EMAIL_TAKEN = "Ця пошта вже зареєстрована"
-BAD_CREDENTIALS = "Невірна пошта або пароль"
+NO_ACCOUNT = "Акаунта з такою поштою немає"
+WRONG_PASSWORD = "Невірний пароль"
 SESSION_ENDED = "Сесія завершилась"
 
 
@@ -67,8 +69,15 @@ async def login(
     values = {"email": email}
     try:
         user = await authenticate(session, LoginForm(email=email, password=password))
-    except (ValidationError, InvalidCredentialsError):
-        errors = {"password": BAD_CREDENTIALS}
+    except ValidationError as error:
+        invalid_email = any(item["loc"][0] == "email" for item in error.errors())
+        errors = {"email": FIELD_ERRORS["email"]} if invalid_email else {"password": WRONG_PASSWORD}
+        return render(request, "auth/login.html", 401, errors=errors, values=values)
+    except AccountNotFoundError:
+        errors = {"email": NO_ACCOUNT}
+        return render(request, "auth/login.html", 401, errors=errors, values=values)
+    except InvalidCredentialsError:
+        errors = {"password": WRONG_PASSWORD}
         return render(request, "auth/login.html", 401, errors=errors, values=values)
     response = RedirectResponse("/", status_code=status.HTTP_303_SEE_OTHER)
     set_session_cookies(response, await start_session(session, user.id))

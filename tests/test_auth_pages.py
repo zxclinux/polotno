@@ -11,7 +11,16 @@ async def test_register_page_renders(client: AsyncClient) -> None:
     response = await client.get("/register")
 
     assert response.status_code == 200
-    assert 'name="name"' in response.text
+    assert ">Імʼя</label>" in response.text
+    for placeholder in ("Введи імʼя", "Введи пошту", "Введи пароль"):
+        assert f'placeholder="{placeholder}"' in response.text
+
+
+async def test_login_page_uses_plain_placeholders(client: AsyncClient) -> None:
+    response = await client.get("/login")
+
+    assert 'placeholder="Введи пошту"' in response.text
+    assert 'placeholder="Введи пароль"' in response.text
 
 
 async def test_register_sets_secure_cookies_and_redirects(client: AsyncClient) -> None:
@@ -63,12 +72,22 @@ async def test_login_wrong_password_is_401(client: AsyncClient) -> None:
     await sign_up(client, email)
     client.cookies.clear()
 
-    wrong_password = await client.post("/login", data={"email": email, "password": "не-той"})
-    unknown_email = await client.post("/login", data={"email": new_email(), "password": PASSWORD})
+    response = await client.post("/login", data={"email": email, "password": "не-той"})
 
-    assert wrong_password.status_code == unknown_email.status_code == 401
-    assert "Невірна пошта або пароль" in wrong_password.text
-    assert "Невірна пошта або пароль" in unknown_email.text
+    assert response.status_code == 401
+    assert '<p class="field-error" id="password-error" role="alert">Невірний пароль</p>' in (
+        response.text
+    )
+
+
+async def test_login_unknown_email_is_401(client: AsyncClient) -> None:
+    response = await client.post("/login", data={"email": new_email(), "password": PASSWORD})
+
+    assert response.status_code == 401
+    assert (
+        '<p class="field-error" id="email-error" role="alert">Акаунта з такою поштою немає</p>'
+        in response.text
+    )
 
 
 async def test_login_success_redirects_home(client: AsyncClient) -> None:

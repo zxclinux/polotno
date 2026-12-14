@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import decode_refresh_token
 from app.features.auth.exceptions import (
+    AccountNotFoundError,
     EmailTakenError,
     InvalidCredentialsError,
     InvalidRefreshTokenError,
@@ -74,7 +75,7 @@ async def test_authenticate_wrong_password_raises(session: AsyncSession) -> None
 
 
 async def test_authenticate_unknown_email_raises(session: AsyncSession) -> None:
-    with pytest.raises(InvalidCredentialsError):
+    with pytest.raises(AccountNotFoundError):
         await authenticate(session, LoginForm(email=new_email(), password=PASSWORD))
 
 
