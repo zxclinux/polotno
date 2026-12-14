@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Literal
 
 from sqlalchemy import DateTime, ForeignKey, String, Text, func, true
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
 
@@ -46,6 +46,8 @@ class Artwork(Base):
     source_image_url: Mapped[str | None] = mapped_column(String(1000))
     # Number N of the image: `full/N.webp` / `thumb/N.webp` in the bucket. None = no image.
     image_n: Mapped[int | None] = mapped_column(unique=True)
+
+    artist: Mapped[Artist] = relationship(lazy="raise")
 
 
 class Interaction(Base):
