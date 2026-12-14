@@ -1,6 +1,7 @@
-/* Polotno design tokens — Kolyska style. Copy to static/css/tokens.css.
-   Committed single light world: square corners, cream ground, brick-red accents.
-   Components must use these tokens, never raw hex. */
+/* Polotno design tokens — Kolyska base, editorial depth. Copy to static/css/tokens.css.
+   Committed single light world: square corners, cream canvas ground, brick-red accents,
+   serif display type, layered depth (paper → mat → frame → wall). Components use these
+   tokens, never raw hex. */
 :root{
   /* surfaces + text */
   --base:#fdf8ee;        /* page ground, every screen */
@@ -16,23 +17,37 @@
   /* accents */
   --red-600:#962720;     /* button fill, artist names */
   --red-500:#c8342a;     /* active nav, text links */
-  --gold:#e3b21f;        /* wordmark only */
+  --gold:#e3b21f;        /* logo mark + rhombus ornament only */
 
   /* misc */
   --placeholder:#e7e1d3; --placeholder-2:#ddd4c0; --placeholder-ink:#b7ad98;
   --dark:#38352f; --on-dark:#f1ece1; --ok:#6f7a42;
+  --wall:#2e2b26;        /* gallery wall behind the artwork on its page */
+  --on-wall:#e9e2d3;
 
   /* categorical (cluster viz) — earthy, tuned to cream */
   --c1:#962720; --c2:#c58a1e; --c3:#6f7a42; --c4:#3f6b6e;
   --c5:#8a5a86; --c6:#b5612f; --c7:#4a6a8f; --c8:#7c7366;
 
-  /* depth, layout, type */
+  /* depth: three steps, short and warm (no glow) */
+  --shadow-sm:0 2px 6px -2px rgba(23,20,15,.18);
   --shadow:0 10px 30px -18px rgba(23,20,15,.45);
+  --shadow-lg:0 24px 50px -24px rgba(23,20,15,.6);
+  /* canvas grain over --base; ~5% alpha, tiles seamlessly */
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .08 0 0 0 0 .06 0 0 0 .055 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* motion */
+  --ease-out:cubic-bezier(.2,.7,.2,1);
+  --dur-fast:.15s; --dur-base:.35s;
+
+  /* layout, type */
   --maxw:1280px;
   --gut:max(16px,env(safe-area-inset-left,0px));
   --gut-r:max(16px,env(safe-area-inset-right,0px));
   --r-badge:4px;           /* only badges; everything else radius 0; avatars are circles */
   --f:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --f-display:"Playfair Display",Georgia,"Times New Roman",serif;  /* headings, artwork titles */
   color-scheme:light;
 }
-/* type scale: Display 40/700 · Title 28/700 · Subtitle 20/500 · Body 16/400 · Label 12/500 caps */
+/* type scale: Display 44/600 serif · Title 30/600 serif · Artwork 19/500 serif ·
+   Body 16/400 Inter · UI 15/500 Inter · Label 12/500 caps Inter, tracking .16em */
