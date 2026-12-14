@@ -1,11 +1,30 @@
 {% extends "bare.html" %}
-{% block title %}Онбординг · Polotno{% endblock %}
+{% block title %}Твої вподобання · Polotno{% endblock %}
 {% block content %}
-<div class="auth"><div class="auth-card">
-  <div class="brand-xl"><img src="{{ url_for('static', path='img/logo.svg').path }}" alt="" width="34" height="34">Polotno</div>
-  <p class="sub">Опитувальник з'явиться скоро</p>
-  <form method="post" action="/onboarding/skip" class="skip">
-    <button class="btn-link" type="submit">Пропустити</button>
-  </form>
-</div></div>
+<form class="ob" method="post" action="/onboarding" data-steps="{{ steps | length }}">
+  <div class="steps" aria-hidden="true" hidden>{% for step in steps %}<i class="dot{{ ' on' if loop.first }}"></i>{% endfor %}</div>
+  {% for step in steps %}
+  <fieldset class="ob-step" data-step="{{ loop.index0 }}">
+    <p class="eyebrow">Крок {{ loop.index }} / {{ steps | length }}</p>
+    <legend class="ob-q"><h2>{{ step.question }}</h2></legend>
+    <p class="hint">{{ step.hint }}</p>
+    <div class="pickgrid">
+      {% for option in step.options %}
+      <label class="pick">
+        <input type="checkbox" name="answers" value="{{ option.key }}"{% if option.key in chosen %} checked{% endif %}>
+        <svg class="tick" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-7.5 7.5a1 1 0 0 1-1.4 0l-3.5-3.5a1 1 0 1 1 1.4-1.4l2.8 2.79 6.8-6.79a1 1 0 0 1 1.4 0z"/></svg>
+        <span>{{ option.label }}</span>
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  {% endfor %}
+  <div class="ob-actions">
+    <button class="btn btn-outline" type="button" data-back hidden>Назад</button>
+    <button class="btn btn-primary" type="button" data-next hidden>Далі</button>
+    <button class="btn btn-primary" type="submit" data-done>Готово</button>
+  </div>
+  <button class="btn-link" type="submit" formaction="/onboarding/skip">Пропустити</button>
+</form>
 {% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', path='js/onboarding.js').path }}"></script>{% endblock %}
