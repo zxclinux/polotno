@@ -1,17 +1,7 @@
 from httpx import AsyncClient
-from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.features.auth.models import Profile, User
-from tests.helpers import new_email, sign_up
-
-
-async def finish_onboarding(session: AsyncSession, email: str) -> None:
-    user_id = select(User.id).where(User.email == email).scalar_subquery()
-    await session.execute(
-        update(Profile).where(Profile.user_id == user_id).values(onboarding_completed=True)
-    )
-    await session.commit()
+from tests.helpers import finish_onboarding, new_email, sign_up
 
 
 async def test_home_redirects_anonymous_to_login(client: AsyncClient) -> None:
