@@ -5,7 +5,7 @@ from typing import Any
 
 from sqlalchemy import ColumnElement, and_, any_, case, func, literal, null, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import InstrumentedAttribute, contains_eager
+from sqlalchemy.orm import InstrumentedAttribute, contains_eager, selectinload
 
 from app.features.artworks.exceptions import ArtworkNotFoundError
 from app.features.artworks.labels import ERAS, TERM_SEPARATOR
@@ -163,3 +163,32 @@ async def catalog(session: AsyncSession, query: CatalogQuery) -> CatalogPage:
     )
     facets = {name: await _facet(session, query, name) for name in FACETS}
     return CatalogPage(list(items), total, page, pages, facets)
+
+
+async def artwork_detail(session: AsyncSession, artwork_id: int) -> Artwork:
+    work = await session.scalar(
+        select(Artwork).options(selectinload(Artwork.artist)).where(Artwork.id == artwork_id)
+    )
+    if work is None:
+        raise ArtworkNotFoundError
+    return work
+
+
+async def artworks_by_ids(session: AsyncSession, ids: Sequence[int]) -> list[Artwork]:
+    """Artworks in the order of `ids`; ids without a row are skipped."""
+    rows = await session.scalars(
+        select(Artwork).options(selectinload(Artwork.artist)).where(Artwork.id.in_(ids))
+    )
+    by_id = {work.id: work for work in rows}
+    return [by_id[i] for i in ids if i in by_id]
+
+
+async def same_artist(session: AsyncSession, work: Artwork, k: int) -> list[Artwork]:
+    rows = await session.scalars(
+        select(Artwork)
+        .options(selectinload(Artwork.artist))
+        .where(Artwork.artist_id == work.artist_id, Artwork.id != work.id)
+        .order_by(*_order("default"))
+        .limit(k)
+    )
+    return list(rows)

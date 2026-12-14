@@ -2,11 +2,13 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, status
-from fastapi.responses import RedirectResponse
+from fastapi.exception_handlers import http_exception_handler
+from fastapi.responses import RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.db import engine
-from app.core.templates import ROOT
+from app.core.templates import ROOT, templates
 from app.features.artworks.router import router as artworks_router
 from app.features.auth.cookies import clear_session_cookies
 from app.features.auth.exceptions import NotAuthenticatedError, OnboardingRequiredError
@@ -37,11 +39,21 @@ async def to_onboarding(request: Request, error: Exception) -> RedirectResponse:
     return RedirectResponse("/onboarding", status_code=status.HTTP_303_SEE_OTHER)
 
 
+async def not_found_page(request: Request, error: Exception) -> Response:
+    assert isinstance(error, StarletteHTTPException)  # registered for this type only
+    if error.status_code != status.HTTP_404_NOT_FOUND or request.url.path.startswith("/api/"):
+        return await http_exception_handler(request, error)
+    return templates.TemplateResponse(
+        request, "errors/404.html", status_code=status.HTTP_404_NOT_FOUND
+    )
+
+
 def create_app() -> FastAPI:
     app = FastAPI(title="Polotno", lifespan=lifespan)
     app.add_middleware(SessionMiddleware)
     app.add_exception_handler(NotAuthenticatedError, to_login)
     app.add_exception_handler(OnboardingRequiredError, to_onboarding)
+    app.add_exception_handler(StarletteHTTPException, not_found_page)
     app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
     app.include_router(health_router)
     app.include_router(auth_router)
