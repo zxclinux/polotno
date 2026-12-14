@@ -77,6 +77,19 @@ data/raw/
 Імена й email — персональні дані: файл не комітимо, в `app/data/` кладемо лише
 знеособлену версію (`respondent_id` замість імені, без email).
 
+## Зображення — Neon Object Storage
+- Bucket `artworks` (`public_read`) на гілці `production`, регіон `aws-eu-central-1`.
+- Ключі за номером зображення `N`: `thumb/N.webp` (≤400 px, ~19 КБ, для карток каталогу) і
+  `full/N.webp` (оригінальний розмір, ~94 КБ, для Detailed View). Завантажено всі 7850 пар,
+  разом 0,82 ГБ (full 0,68 + thumb 0,15).
+- `Cache-Control: public, max-age=31536000, immutable`; перезаписувати ключ не можна —
+  нова версія = новий ключ.
+- Публічний URL: `${AWS_ENDPOINT_URL_S3}/artworks/<key>` (змінні — у `.env.local`).
+- Завантажує `scripts/upload_images.py` (повторний запуск пропускає вже завантажене).
+- Ліміти Free-плану: 5 ГБ сховища, 5 ГБ трафіку на місяць **спільно з Postgres**; при
+  перевищенні Neon зупиняє compute (HTTP 402). Тому в каталозі — лише `thumb/`, і перед
+  деплоєм (T9) варто поставити CDN (Cloudflare) перед bucket.
+
 ## Що треба зробити з даними (T0)
 1. Ввести стабільний `artwork_id` і записати його в `artworks` (БД) та `app/data/`.
 2. `app/data/embeddings.npz`: лише 7850 векторів, впорядкованих за `artwork_id`,
