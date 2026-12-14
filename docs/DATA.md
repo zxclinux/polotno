@@ -55,6 +55,25 @@ data/raw/
 - 12 оцінок творів 1–5 (`Наскільки тобі подобається цей твір?`, `.1` … `.11`) → 276 трійок;
 - необов'язковий email.
 
+Оцінені твори — за номером зображення `N` (`polotno_data/images/N.jpg`), у порядку колонок:
+
+| Колонка | N | Твір |
+|---|---|---|
+| `…цей твір?` | 13 | Ivan Rutkovych — Three Angels (1699) |
+| `.1` | 78 | Dmitry Levitzky — Portrait of Alexander Kokorinov… (1769) |
+| `.2` | 192 | Vladimir Borovikovsky — Lizanka and Dashenka (1794) |
+| `.3` | 393 | Ivan Aivazovsky — The gale on sea is over (1839) |
+| `.4` | 1402 | Arkhyp Kuindzhi — View of the Isaac Cathedral at Moonlight Night (1869) |
+| `.5` | 2010 | Ilya Repin — A. Pushkin on the act in the Lyceum… (1910) |
+| `.6` | 2617 | Kazimir Malevich — Suprematism with Blue Triangle and Black Square (1915) |
+| `.7` | 2923 | Aleksandra Ekster — Still life (1910) |
+| `.8` | 4284 | Maria Primachenko — Spectacle "Cossack beyond the Danube" (1936) |
+| `.9` | 6797 | Pavlo Makov — Utopia. Big Plan (2005) |
+| `.10` | 8062 | Vlada Ralko — A Flight (2002) |
+| `.11` | 10646 | Tetyana Yablonska — Хліб (1949) |
+
+Усі 12 є в `artworks_clean.csv` і мають зображення та ембедінг.
+
 Імена й email — персональні дані: файл не комітимо, в `app/data/` кладемо лише
 знеособлену версію (`respondent_id` замість імені, без email).
 
@@ -62,7 +81,7 @@ data/raw/
 1. Ввести стабільний `artwork_id` і записати його в `artworks` (БД) та `app/data/`.
 2. `app/data/embeddings.npz`: лише 7850 векторів, впорядкованих за `artwork_id`,
    L2-нормалізованих, + PCA-50.
-3. Зіставити 12 питань опитування з творами (мапінг `колонка → artwork_id`).
+3. Перевести 12 оцінок опитування на `artwork_id` за таблицею вище (`N → artwork_id`).
 4. Знеособити опитування.
 
 ## Повторний збір
