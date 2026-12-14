@@ -36,3 +36,11 @@ async def test_tabbar_has_four_sections(client: AsyncClient, session: AsyncSessi
     tabbar = page[page.index('<nav class="tabbar"') :]
     tabbar = tabbar[: tabbar.index("</nav>")]
     assert tabbar.count("href=") == 4
+
+
+async def test_logo_mark_and_favicon(client: AsyncClient) -> None:
+    response = await client.get("/login")
+
+    assert 'rel="icon"' in response.text
+    assert "/static/img/logo.svg" in response.text
+    assert (await client.get("/static/img/logo.svg")).status_code == 200

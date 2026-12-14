@@ -2,7 +2,7 @@
 {% block title %}Онбординг · Polotno{% endblock %}
 {% block content %}
 <div class="auth"><div class="auth-card">
-  <div class="brand-xl">Polotno</div>
+  <div class="brand-xl"><img src="{{ url_for('static', path='img/logo.svg').path }}" alt="" width="34" height="34">Polotno</div>
   <p class="sub">Опитувальник з'явиться скоро</p>
   <form method="post" action="/onboarding/skip" class="skip">
     <button class="btn-link" type="submit">Пропустити</button>

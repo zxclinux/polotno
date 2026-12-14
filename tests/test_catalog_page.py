@@ -112,3 +112,52 @@ async def test_genre_shown_in_ukrainian(member: AsyncClient, marker: str) -> Non
 
     assert "Пейзаж" in response.text
     assert ">landscape<" not in response.text
+
+
+def section(html: str, start: str, end: str) -> str:
+    tail = html[html.index(start) :]
+    return tail[: tail.index(end)]
+
+
+async def test_applied_filters_bar_removes_one_filter_at_a_time(
+    member: AsyncClient, marker: str
+) -> None:
+    response = await member.get(
+        "/catalog", params={"q": marker, "genre": "landscape", "era": "xix", "sort": "new"}
+    )
+
+    applied = section(response.text, 'class="applied"', "</div>")
+    remove_genre = re.search(r'href="([^"]*)"[^>]*>\s*Пейзаж', applied)
+    assert remove_genre is not None
+    assert "genre=" not in remove_genre.group(1)
+    assert "era=xix" in remove_genre.group(1)
+    reset = re.search(r'href="([^"]*)"[^>]*>\s*Скинути все', applied)
+    assert reset is not None
+    assert "genre=" not in reset.group(1)
+    assert "era=" not in reset.group(1)
+    assert f"q={marker}" in reset.group(1)
+
+
+async def test_active_filter_without_matches_stays_visible(
+    member: AsyncClient, marker: str
+) -> None:
+    response = await member.get(
+        "/catalog", params={"q": marker, "genre": "landscape", "era": "xxi"}
+    )
+
+    assert "Нічого не знайшли" in response.text
+    assert "Пейзаж" in section(response.text, 'class="applied"', "</div>")
+
+
+async def test_filter_button_shows_active_value(member: AsyncClient, marker: str) -> None:
+    response = await member.get("/catalog", params={"q": marker, "genre": "landscape"})
+
+    summary = section(response.text, 'id="filter-genre"', "</summary>")
+    assert "Жанр" in summary
+    assert "Пейзаж" in summary
+
+
+async def test_no_applied_bar_without_filters(member: AsyncClient, marker: str) -> None:
+    response = await member.get("/catalog", params={"q": marker})
+
+    assert 'class="applied"' not in response.text

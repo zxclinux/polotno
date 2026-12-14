@@ -3,7 +3,7 @@
 {% block title %}Реєстрація · Polotno{% endblock %}
 {% block content %}
 <div class="auth"><div class="auth-card">
-  <div class="brand-xl">Polotno</div>
+  <div class="brand-xl"><img src="{{ url_for('static', path='img/logo.svg').path }}" alt="" width="34" height="34">Polotno</div>
   <p class="sub">Персональний простір українського мистецтва</p>
   <form class="stack" method="post" action="/register" novalidate>
     {{ field("name", "Імʼя", "text", "given-name", "Введи імʼя") }}
