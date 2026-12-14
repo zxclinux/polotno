@@ -35,6 +35,7 @@ FIELD_ERRORS = {
 PASSWORD_TOO_LONG = "Пароль задовгий"
 EMAIL_TAKEN = "Ця пошта вже зареєстрована"
 BAD_CREDENTIALS = "Невірна пошта або пароль"
+SESSION_ENDED = "Сесія завершилась"
 
 
 def form_errors(error: ValidationError) -> dict[str, str]:
@@ -120,11 +121,11 @@ class Refreshed(BaseModel):
 @router.post("/auth/refresh")
 async def refresh_session(request: Request, response: Response, session: Session) -> Refreshed:
     token = request.cookies.get(REFRESH_COOKIE)
+    if token is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, SESSION_ENDED)
     try:
-        if token is None:
-            raise InvalidRefreshTokenError
         _, tokens = await rotate_session(session, token)
     except InvalidRefreshTokenError as error:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Сесія завершилась") from error
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, SESSION_ENDED) from error
     set_session_cookies(response, tokens)
     return Refreshed(status="ok")

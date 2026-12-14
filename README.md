@@ -36,4 +36,4 @@ uv run python -m scripts.upload_images     # WebP у bucket `artworks`
 - Залежності без dev/scripts: `uv sync --frozen --no-default-groups`.
 - Міграції на деплої: `uv run --no-default-groups alembic upgrade head`.
 - Старт: `uv run --no-default-groups uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips '*'`.
-- Env: `DATABASE_URL_UNPOOLED` (без лапок). Keepalive пінгує `/healthz`, який не чіпає БД.
+- Env: `DATABASE_URL_UNPOOLED` (без лапок), `JWT_SECRET` (`secrets.token_urlsafe(48)`; зміна секрету розлогінює всіх). Keepalive пінгує `/healthz`, який не чіпає БД.

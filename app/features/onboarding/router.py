@@ -8,5 +8,5 @@ router = APIRouter()
 
 
 @router.get("/onboarding", response_class=HTMLResponse)
-async def onboarding(request: Request, user: CurrentUser) -> HTMLResponse:
-    return templates.TemplateResponse(request, "onboarding/index.html", {"user": user})
+async def onboarding(request: Request, _: CurrentUser) -> HTMLResponse:
+    return templates.TemplateResponse(request, "onboarding/index.html")
