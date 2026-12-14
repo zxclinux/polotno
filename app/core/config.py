@@ -13,7 +13,6 @@ class Settings(BaseSettings):
     # Direct (unpooled) Neon endpoint: asyncpg's prepared statements don't survive PgBouncer.
     database_url: SecretStr = Field(validation_alias="DATABASE_URL_UNPOOLED")
     jwt_secret: SecretStr = Field(min_length=32)
-    # Public base URL of the Neon bucket endpoint; artwork images live under /artworks/.
     storage_url: str = Field(validation_alias="AWS_ENDPOINT_URL_S3")
 
 

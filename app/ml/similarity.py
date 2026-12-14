@@ -4,7 +4,6 @@ from app.ml.embeddings import Embeddings
 
 
 def similar(embeddings: Embeddings, artwork_id: int, k: int) -> list[int]:
-    """Ids of the k artworks closest by CLIP cosine, best first; [] if it has no embedding."""
     row = int(np.searchsorted(embeddings.ids, artwork_id))
     if row == len(embeddings.ids) or embeddings.ids[row] != artwork_id:
         return []

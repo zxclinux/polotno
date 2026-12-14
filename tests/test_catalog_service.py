@@ -133,7 +133,6 @@ def test_unknown_sort_era_and_page_are_normalized() -> None:
 
 @pytest.fixture
 async def three_artists(session: AsyncSession) -> tuple[str, dict[int, int]]:
-    """Three artists x three complete works; returns the marker and artwork → artist."""
     marker = uuid4().hex[:12]
     owner: dict[int, int] = {}
     base = random.randint(10**8, 2 * 10**9)

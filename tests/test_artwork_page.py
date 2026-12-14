@@ -13,7 +13,6 @@ from tests.helpers import join
 async def add_work(
     session: AsyncSession, artist: Artist, title: str, genre: str | None = None
 ) -> Artwork:
-    # Explicit ids above the shipped embeddings (1..8026), so test rows never borrow a vector.
     work = Artwork(
         id=random.randint(10**9, 2 * 10**9),
         artist_id=artist.id,

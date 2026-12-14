@@ -51,8 +51,6 @@ class Artwork(Base):
 
 
 class Interaction(Base):
-    """Append-only log of what users did with artworks: view, like, dislike, clear."""
-
     __tablename__ = "interactions"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -65,8 +63,6 @@ class Interaction(Base):
 
 
 class Reaction(Base):
-    """Current like/dislike per user and artwork; no row means no reaction."""
-
     __tablename__ = "reactions"
 
     user_id: Mapped[int] = mapped_column(

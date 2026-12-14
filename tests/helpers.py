@@ -27,7 +27,6 @@ async def finish_onboarding(session: AsyncSession, email: str) -> None:
 
 
 async def join(client: AsyncClient) -> AsyncClient:
-    """Signs up and skips onboarding, so catalog pages open."""
     await sign_up(client)
     await client.post("/onboarding/skip")
     return client

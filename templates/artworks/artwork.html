@@ -16,20 +16,13 @@
   </nav>
 
   <div class="detail">
-    <div class="stage">
-      <div class="wall"><div class="big{{ ' big-empty' if work.image_n is none }}">
-        {% if work.image_n is not none %}
-        <img src="{{ work.image_n | image_url('full') }}" alt="{{ work.title }}">
-        {% else %}
-        <span>Немає зображення</span>
-        {% endif %}
-      </div></div>
-      <div class="museum-label" aria-hidden="true">
-        <div class="ml-title">{{ work.title }}</div>
-        <div class="ml-artist">{{ artist.display_name }}</div>
-        <div class="ml-meta">{{ [work.year, work.style and style_label(work.style), work.genre and genre_label(work.genre)] | select | join(" · ") }}</div>
-      </div>
-    </div>
+    <div class="wall"><div class="big{{ ' big-empty' if work.image_n is none }}">
+      {% if work.image_n is not none %}
+      <img src="{{ work.image_n | image_url('full') }}" alt="{{ work.title }}">
+      {% else %}
+      <span>Немає зображення</span>
+      {% endif %}
+    </div></div>
 
     <div class="tabbed">
       <div class="tabs" role="tablist" hidden>

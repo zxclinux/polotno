@@ -45,7 +45,6 @@ def image_url(n: int, size: Literal["thumb", "full"]) -> str:
 
 
 def catalog_url(query: CatalogQuery, **changes: str | int | None) -> str:
-    """Catalog link with `changes` applied; any filter change starts again from page 1."""
     params = query.model_dump() | {"page": 1} | changes
     defaults = CatalogQuery().model_dump()
     kept = {key: value for key, value in params.items() if value and value != defaults[key]}
@@ -80,7 +79,6 @@ async def catalog_page(
     session: Session,
     query: Annotated[CatalogQuery, Query()],
 ) -> HTMLResponse:
-    # Per person and per day: own order, stable while paging, fresh tomorrow.
     seed = f"{user.id}:{datetime.now(UTC).date()}"
     page = await catalog(session, query, seed)
     reactions = await reactions_for(session, user.id, [work.id for work in page.items])

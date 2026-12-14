@@ -1,5 +1,3 @@
-// Like / dislike buttons: [data-artwork-id][data-value]. Hidden until this runs, since
-// without JS they could not do anything. State always comes from the server's answer.
 async function react(button) {
   const id = button.dataset.artworkId;
   const value = button.getAttribute("aria-pressed") === "true" ? null : button.dataset.value;
