@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {% from "artworks/_card.html" import card %}
-{% block title %}{{ work.title }} · Polotno{% endblock %}
+{% block title %}{{ work.title }} · Полотно{% endblock %}
 {% set artist = work.artist %}
 {% set bio_title = "Біографія автора" if artist.is_person else "Про автора" %}
 {% block content %}
-<section class="section wrap">
+<section class="sec wrap work">
   <nav class="crumbs" aria-label="Навігація">
+    <a class="crumbs-back" href="/catalog" aria-label="До каталогу"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a.75.75 0 0 1-.75.75H4.66l2.1 1.95a.75.75 0 1 1-1.02 1.1l-3.5-3.25a.75.75 0 0 1 0-1.1l3.5-3.25a.75.75 0 1 1 1.02 1.1l-2.1 1.95h12.59A.75.75 0 0 1 18 10Z"/></svg></a>
     <a href="/catalog">Каталог</a><span class="sep" aria-hidden="true">/</span>
     {% if work.style %}{% set term = terms(work.style)[0] %}
     <a href="/catalog?style={{ term | urlencode }}">{{ style_label(term) }}</a><span class="sep" aria-hidden="true">/</span>
@@ -15,71 +16,71 @@
     <span aria-current="page">{{ work.title }}</span>
   </nav>
 
-  <div class="detail">
-    <div class="wall"><div class="big{{ ' big-empty' if work.image_n is none }}">
-      {% if work.image_n is not none %}
-      <img src="{{ work.image_n | image_url('full') }}" alt="{{ work.title }}">
-      {% else %}
-      <span>Немає зображення</span>
-      {% endif %}
-    </div></div>
+  <h1 class="d-title">{{ work.title }}</h1>
 
-    <div class="tabbed">
-      <div class="tabs" role="tablist" hidden>
-        <button role="tab" id="tab-about" aria-controls="panel-about" aria-selected="true">Про твір</button>
-        <button role="tab" id="tab-bio" aria-controls="panel-bio" aria-selected="false" tabindex="-1">{{ bio_title }}</button>
+  <div class="detail">
+    <div class="d-main">
+      <div class="big{{ ' big-empty' if work.image_n is none }}">
+        {% if work.image_n is not none %}
+        <img src="{{ work.image_n | image_url('full') }}" alt="{{ work.title }}">
+        {% else %}
+        <span>Немає зображення</span>
+        {% endif %}
       </div>
 
-      <section class="panel" id="panel-about" role="tabpanel" aria-labelledby="tab-about">
-        <h1 class="d-title">{{ work.title }}</h1>
-        <p class="d-sub">{{ [artist.display_name, work.year] | select | join(" · ") }}</p>
-        <div class="kv"><span class="k">Художник</span><span class="v">{{ artist.display_name }}</span></div>
-        {% if work.year %}<div class="kv"><span class="k">Рік</span><span class="v">{{ work.year }}</span></div>{% endif %}
-        {% if work.style %}<div class="kv"><span class="k">Стиль</span><span class="v">{{ style_label(work.style) }}</span></div>{% endif %}
-        {% if work.genre %}<div class="kv"><span class="k">Жанр</span><span class="v">{{ genre_label(work.genre) }}</span></div>{% endif %}
-        {% set era = era_of(work.year) %}
-        {% if era %}<div class="kv"><span class="k">Епоха</span><span class="v"><a href="/catalog?era={{ era }}">{{ era_label(era) }}</a></span></div>{% endif %}
-        <div class="kv"><span class="k">Джерело</span><span class="v">
-          {% set source = "WikiArt" if work.source == "wikiart" else "Wikidata" %}
-          {% if work.source_image_url %}<a href="{{ work.source_image_url }}" rel="noopener" target="_blank">{{ source }}</a>{% else %}{{ source }}{% endif %}
-        </span></div>
+      <section class="about" aria-labelledby="about-title">
+        <h2 id="about-title">Про твір</h2>
+        <dl class="facts-grid">
+          <div class="it"><dt>Художник</dt><dd><a href="/catalog?q={{ artist.display_name | urlencode }}">{{ artist.display_name }}</a></dd></div>
+          {% if work.year %}<div class="it"><dt>Рік</dt><dd>{{ work.year }}</dd></div>{% endif %}
+          {% if work.style %}<div class="it"><dt>Стиль</dt><dd>{{ style_label(work.style) }}</dd></div>{% endif %}
+          {% if work.genre %}<div class="it"><dt>Жанр</dt><dd>{{ genre_label(work.genre) }}</dd></div>{% endif %}
+          {% set era = era_of(work.year) %}
+          {% if era %}<div class="it"><dt>Епоха</dt><dd><a href="/catalog?era={{ era }}">{{ era_label(era) }}</a></dd></div>{% endif %}
+          <div class="it"><dt>Джерело</dt><dd>
+            {% set source = "WikiArt" if work.source == "wikiart" else "Wikidata" %}
+            {% if work.source_image_url %}<a href="{{ work.source_image_url }}" rel="noopener" target="_blank">{{ source }}</a>{% else %}{{ source }}{% endif %}
+          </dd></div>
+        </dl>
         <div class="d-actions">
           <button class="btn btn-primary d-react" type="button" data-artwork-id="{{ work.id }}" data-value="like" aria-pressed="{{ 'true' if reactions.get(work.id) == 'like' else 'false' }}" hidden>Подобається</button>
           <button class="d-like d-react" type="button" data-artwork-id="{{ work.id }}" data-value="dislike" aria-pressed="{{ 'true' if reactions.get(work.id) == 'dislike' else 'false' }}" hidden>Не моє</button>
         </div>
       </section>
-
-      <section class="panel bio" id="panel-bio" role="tabpanel" aria-labelledby="tab-bio">
-        <h2 class="d-title">{{ artist.display_name }}</h2>
-        {% if artist.is_person %}
-        {% set years = artist.birth_year ~ ("–" ~ artist.death_year if artist.death_year else "") if artist.birth_year else none %}
-        {% set facts = [years, artist.birth_place, artist.movements] | select | list %}
-        {% else %}
-        {% set facts = [artist.movements] | select | list %}
-        {% endif %}
-        {% if facts %}<p class="facts">{{ facts | join(" · ") }}</p>{% endif %}
-        {% if artist.is_person and artist.portrait_file %}
-        <img class="portrait" src="{{ artist.portrait_file | portrait_url }}" alt="{{ artist.display_name }}" loading="lazy" width="120">
-        {% endif %}
-        {% if artist.bio %}
-        {% for paragraph in artist.bio.split("\n") if paragraph.strip() %}<p{% if loop.first %} class="lead"{% endif %}>{{ paragraph }}</p>{% endfor %}
-        {% if artist.wikipedia_url %}<p><a href="{{ artist.wikipedia_url }}" rel="noopener" target="_blank">Вікіпедія</a></p>{% endif %}
-        {% else %}
-        <p class="facts">Біографії поки немає</p>
-        {% endif %}
-      </section>
     </div>
-  </div>
 
-  {% if similar %}
-  <div class="orn" aria-hidden="true"><svg viewBox="0 0 32 32" fill="currentColor"><path d="M16 4.5 21.25 9.75 16 15 10.75 9.75Z"/><path d="M22.25 10.75 27.5 16 22.25 21.25 17 16Z"/><path d="M16 17 21.25 22.25 16 27.5 10.75 22.25Z"/><path d="M9.75 10.75 15 16 9.75 21.25 4.5 16Z"/></svg></div>
-  <section class="similar">
-    <p class="eyebrow">Схожі за візуальним стилем</p>
-    <h2 class="h-sec">Схожі твори</h2>
-    <div class="grid">{% for item in similar %}{{ card(item, reactions.get(item.id), loop.index0) }}{% endfor %}</div>
-  </section>
-  {% endif %}
+    <section class="bio" aria-labelledby="bio-title">
+      <h2 id="bio-title">{{ bio_title }}</h2>
+      <p class="bio-name">{{ artist.display_name }}</p>
+      {% if artist.is_person %}
+      {% set years = artist.birth_year ~ ("–" ~ artist.death_year if artist.death_year else "") if artist.birth_year else none %}
+      {% set facts = [years, artist.birth_place, artist.movements] | select | list %}
+      {% else %}
+      {% set facts = [artist.movements] | select | list %}
+      {% endif %}
+      {% if facts %}<p class="facts">{{ facts | join(" · ") }}</p>{% endif %}
+      {% if artist.is_person and artist.portrait_file %}
+      <img class="portrait" src="{{ artist.portrait_file | portrait_url }}" alt="{{ artist.display_name }}" loading="lazy" width="120">
+      {% endif %}
+      {% if artist.bio %}
+      {% for paragraph in artist.bio.split("\n") if paragraph.strip() %}<p>{{ paragraph }}</p>{% endfor %}
+      {% if artist.wikipedia_url %}<p><a href="{{ artist.wikipedia_url }}" rel="noopener" target="_blank">Вікіпедія</a></p>{% endif %}
+      {% else %}
+      <p class="facts">Біографії поки немає</p>
+      {% endif %}
+    </section>
+  </div>
 </section>
+
+{% if similar %}
+<section class="sec wrap" aria-labelledby="similar-title">
+  <div class="sec-head">
+    <h2 class="h-sec" id="similar-title">Схожі твори</h2>
+    <p class="sec-note">Схожі за візуальним стилем</p>
+  </div>
+  <div class="grid">{% for item in similar %}{{ card(item, reactions.get(item.id), loop.index0) }}{% endfor %}</div>
+</section>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}<script type="module" src="{{ url_for('static', path='js/artwork.js').path }}"></script>{% endblock %}

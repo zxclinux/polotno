@@ -52,5 +52,5 @@ async def test_every_header_page_closes_open_menus(
     page = await home_page(client, session, "Анна")
 
     assert "/static/js/site.js" in page
-    assert "Playfair+Display" in page
+    assert "Unbounded" in page
     assert (await client.get("/static/js/site.js")).status_code == 200

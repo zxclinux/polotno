@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "artworks/_card.html" import card %}
 {% from "artworks/_pagination.html" import pager with context %}
-{% block title %}Каталог · Polotno{% endblock %}
+{% block title %}Каталог · Полотно{% endblock %}
 
 {% set dimensions = [("genre", "Жанр", genre_label), ("style", "Стиль", style_label), ("era", "Епоха", era_label)] %}
 
@@ -27,13 +27,40 @@
 {% endmacro %}
 
 {% block content %}
+{% set landing = page.page == 1 and not (query.q or query.genre or query.style or query.era) %}
+{% set arrows = {"-1": "M12.7 15.3a1 1 0 0 1-1.4 0l-5-5a1 1 0 0 1 0-1.4l5-5a1 1 0 1 1 1.4 1.4L8.42 9.6l4.3 4.3a1 1 0 0 1 0 1.4Z", "1": "M7.3 4.7a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4l-5 5a1 1 0 1 1-1.4-1.4l4.3-4.3-4.3-4.3a1 1 0 0 1 0-1.4Z"} %}
+<section class="hero{{ '' if landing else ' hero-compact' }}" aria-labelledby="hero-title">
+  {% if landing %}
+  <div class="hero-art" aria-hidden="true">
+    {% for work in ((picks | map(attribute="work") | list) + page.items) | rejectattr("image_n", "none") | list | batch(8) | first %}
+    <img src="{{ work.image_n | image_url('thumb') }}" alt="" style="--n: {{ loop.index0 }}">
+    {% endfor %}
+  </div>
+  {% endif %}
+  <div class="hero-in">
+    <p class="eyebrow">Полотно · {{ page.total | thousands }} {{ plural_uk(page.total, ("твір", "твори", "творів")) }}</p>
+    <h1 id="hero-title">{% if landing %}Українське мистецтво<br>в одному місці{% else %}Каталог{% endif %}</h1>
+    {% if landing %}<p class="hero-lead">Живопис, графіка й народне мистецтво. Що більше вподобаєш, то точніше добірка для тебе.</p>{% endif %}
+    <form class="hero-search" method="get" action="/catalog" role="search">
+      {% for name in ("genre", "style", "era", "sort") %}{% if query[name] and query[name] != "default" %}
+      <input type="hidden" name="{{ name }}" value="{{ query[name] }}">
+      {% endif %}{% endfor %}
+      <label class="visually-hidden" for="catalog-q">Пошук у каталозі</label>
+      <input id="catalog-q" type="search" name="q" value="{{ query.q }}" placeholder="Художник, назва твору">
+      <button type="submit" aria-label="Шукати"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m21 21-5.2-5.2M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z"/></svg></button>
+    </form>
+  </div>
+</section>
+
 {% if picks %}
-<section class="section wrap rail-sec" aria-labelledby="rail-title">
-  <div class="rail-head">
-    <div><p class="eyebrow">Персональна стрічка</p><h2 class="h-sec" id="rail-title">Дібрано для тебе</h2></div>
+<section class="sec wrap" aria-labelledby="rail-title">
+  <div class="sec-head">
+    <h2 class="h-sec" id="rail-title">Дібрано для тебе</h2>
+    <p class="sec-note">З урахуванням твоїх вподобань</p>
     <div class="rail-nav">
-      <button type="button" data-rail="-1" aria-label="Попередні" hidden><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.7 15.3a1 1 0 0 1-1.4 0l-5-5a1 1 0 0 1 0-1.4l5-5a1 1 0 1 1 1.4 1.4L8.42 9.6l4.3 4.3a1 1 0 0 1 0 1.4Z"/></svg></button>
-      <button type="button" data-rail="1" aria-label="Наступні" hidden><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.3 4.7a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4l-5 5a1 1 0 1 1-1.4-1.4l4.3-4.3-4.3-4.3a1 1 0 0 1 0-1.4Z"/></svg></button>
+      {% for direction, label in (("-1", "Попередні"), ("1", "Наступні")) %}
+      <button type="button" data-rail="{{ direction }}" aria-label="{{ label }}" hidden><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="{{ arrows[direction] }}"/></svg></button>
+      {% endfor %}
     </div>
   </div>
   <div class="carousel" role="region" tabindex="0" aria-label="Рекомендації для тебе">
@@ -41,18 +68,13 @@
   </div>
 </section>
 {% endif %}
-<section class="section wrap">
-  <p class="eyebrow">Каталог · {{ page.total | thousands }} {{ plural_uk(page.total, ("твір", "твори", "творів")) }}</p>
-  <h1 class="h-sec">Весь каталог</h1>
-  <form class="toolbar" method="get" action="/catalog" role="search">
-    {% for name in ("genre", "style", "era", "sort") %}{% if query[name] and query[name] != "default" %}
-    <input type="hidden" name="{{ name }}" value="{{ query[name] }}">
-    {% endif %}{% endfor %}
-    <label class="search">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-      <span class="visually-hidden">Пошук</span>
-      <input type="search" name="q" value="{{ query.q }}" placeholder="Пошук за художником або назвою">
-    </label>
+
+<section class="sec wrap" aria-labelledby="all-title">
+  <div class="sec-head">
+    <h2 class="h-sec" id="all-title">Весь каталог</h2>
+    {% if page.total %}<p class="sec-note">Знайдено {{ page.total | thousands }} {{ plural_uk(page.total, ("твір", "твори", "творів")) }}</p>{% endif %}
+  </div>
+  <div class="filters">
     <div class="filter-bar">
       {% for name, title, label in dimensions %}{{ facet_dropdown(name, title, label) }}{% endfor %}
     </div>
@@ -65,7 +87,7 @@
       {% endif %}
       {% endfor %}
     {% endcall %}
-  </form>
+  </div>
 
   {% if query.genre or query.style or query.era %}
   <div class="applied" aria-label="Обрані фільтри">
@@ -78,8 +100,17 @@
   {% endif %}
 
   {% if page.total %}
-  <p class="count">Знайдено {{ page.total | thousands }} {{ plural_uk(page.total, ("твір", "твори", "творів")) }}</p>
-  <div class="grid">{% for work in page.items %}{{ card(work, reactions.get(work.id), loop.index0) }}{% endfor %}</div>
+  <div class="grid">
+    {% for work in page.items %}
+    {{ card(work, reactions.get(work.id), loop.index0) }}
+    {% if landing and loop.index == 6 %}
+    <a class="promo" href="/onboarding">
+      <span>{% if has_taste %}Уточни свої вподобання, і добірка стане точнішою{% else %}Розкажи, що тобі до вподоби, і ми доберемо твори для тебе{% endif %}</span>
+      <span class="promo-go">Мої вподобання<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+    {% endif %}
+    {% endfor %}
+  </div>
   {{ pager(page) }}
   {% else %}
   <div class="empty">

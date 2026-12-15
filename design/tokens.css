@@ -1,6 +1,6 @@
-/* Polotno design tokens — Kolyska base, editorial depth. Copy to static/css/tokens.css.
-   Committed single light world: square corners, cream canvas ground, brick-red accents,
-   serif display type, layered depth (paper → mat → frame → wall). Components use these
+/* Полотно design tokens — Kolyska gallery style. Copy to static/css/tokens.css.
+   Committed single light world: square corners, cream ground, brick-red accents,
+   Inter Tight everywhere, artworks at their own proportions. Components use these
    tokens, never raw hex. */
 :root{
   /* surfaces + text */
@@ -17,13 +17,11 @@
   /* accents */
   --red-600:#962720;     /* button fill, artist names */
   --red-500:#c8342a;     /* active nav, text links */
-  --gold:#e3b21f;        /* logo mark + rhombus ornament only */
+  --gold:#e3b21f;        /* stitches of the star mark only */
 
   /* misc */
   --placeholder:#e7e1d3; --placeholder-2:#ddd4c0; --placeholder-ink:#b7ad98;
   --dark:#38352f; --on-dark:#f1ece1; --ok:#6f7a42;
-  --wall:#2e2b26;        /* gallery wall behind the artwork on its page */
-  --on-wall:#e9e2d3;
 
   /* categorical (cluster viz) — earthy, tuned to cream */
   --c1:#962720; --c2:#c58a1e; --c3:#6f7a42; --c4:#3f6b6e;
@@ -45,9 +43,9 @@
   --gut:max(16px,env(safe-area-inset-left,0px));
   --gut-r:max(16px,env(safe-area-inset-right,0px));
   --r-badge:4px;           /* only badges; everything else radius 0; avatars are circles */
-  --f:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
-  --f-display:"Playfair Display",Georgia,"Times New Roman",serif;  /* headings, artwork titles */
+  --f:"Inter Tight","Helvetica Neue",Arial,system-ui,sans-serif;
+  --f-brand:"Unbounded","Inter Tight",sans-serif;  /* the «Полотно» wordmark only */
   color-scheme:light;
 }
-/* type scale: Display 44/600 serif · Title 30/600 serif · Artwork 19/500 serif ·
-   Body 16/400 Inter · UI 15/500 Inter · Label 12/500 caps Inter, tracking .16em */
+/* type scale (Inter Tight): Hero 88/500 · Page title 48/700 · Section 36/500 ·
+   Card title 16/500 · Body 16–20/400 · Caption 14/400 muted · Label 14/500 caps red, tracking 1.5px */
