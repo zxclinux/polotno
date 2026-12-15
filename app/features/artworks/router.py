@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from functools import partial
 from typing import Annotated, Literal
 from urllib.parse import urlencode
 
@@ -19,8 +20,15 @@ from app.features.artworks.labels import (
     style_label,
     terms,
 )
-from app.features.artworks.schemas import CatalogQuery, ReactionIn, ReactionOut
+from app.features.artworks.schemas import (
+    CatalogQuery,
+    ReactionIn,
+    ReactionOut,
+    SortKey,
+    resolve_order,
+)
 from app.features.artworks.service import (
+    all_reactions,
     artwork_detail,
     artworks_by_ids,
     catalog,
@@ -30,6 +38,7 @@ from app.features.artworks.service import (
     set_reaction,
 )
 from app.features.auth.dependencies import CurrentUser, OnboardedUser
+from app.features.recommend.service import carousel, scores_for, taste_from
 from app.ml.similarity import similar
 
 router = APIRouter()
@@ -44,9 +53,9 @@ def image_url(n: int, size: Literal["thumb", "full"]) -> str:
     return f"{get_settings().storage_url}/artworks/{size}/{n}.webp"
 
 
-def catalog_url(query: CatalogQuery, **changes: str | int | None) -> str:
+def catalog_link(query: CatalogQuery, default_sort: SortKey, **changes: str | int | None) -> str:
     params = query.model_dump() | {"page": 1} | changes
-    defaults = CatalogQuery().model_dump()
+    defaults = CatalogQuery().model_dump() | {"sort": default_sort}
     kept = {key: value for key, value in params.items() if value and value != defaults[key]}
     return "/catalog" + (f"?{urlencode(kept)}" if kept else "")
 
@@ -61,7 +70,6 @@ def thousands(n: int) -> str:
 
 templates.env.filters.update(image_url=image_url, portrait_url=portrait_url, thousands=thousands)
 templates.env.globals.update(
-    catalog_url=catalog_url,
     genre_label=genre_label,
     style_label=style_label,
     era_label=ERA_LABELS.__getitem__,
@@ -79,15 +87,30 @@ async def catalog_page(
     session: Session,
     query: Annotated[CatalogQuery, Query()],
 ) -> HTMLResponse:
+    embeddings = request.app.state.embeddings
+    reactions = await all_reactions(session, user.id)
+    taste = taste_from(user, reactions, embeddings, request.app.state.taste_vectors)
+    scores = scores_for(embeddings, taste) if taste is not None else None
+    sort, order = resolve_order(query.sort, scores)
     seed = f"{user.id}:{datetime.now(UTC).date()}"
-    page = await catalog(session, query, seed)
-    reactions = await reactions_for(session, user.id, [work.id for work in page.items])
+    page = await catalog(session, query, seed, order)
+    unfiltered = not (query.q or query.genre or query.style or query.era)
+    picks = (
+        await carousel(session, embeddings, taste, reactions.keys())
+        if taste is not None and page.page == 1 and unfiltered
+        else []
+    )
+    default_sort: SortKey = "for_you" if scores is not None else "default"
     context = {
         "user": user,
         "active": "catalog",
         "query": query,
+        "sort": sort,
+        "has_taste": taste is not None,
         "page": page,
+        "picks": picks,
         "reactions": reactions,
+        "catalog_url": partial(catalog_link, query, default_sort),
     }
     return templates.TemplateResponse(request, "artworks/catalog.html", context)
 

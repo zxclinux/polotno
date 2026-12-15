@@ -18,6 +18,10 @@ dependencies = [
     "uvicorn[standard]>=0.32",
 ]
 
+[project.optional-dependencies]
+# Offline only (scripts/build_taste_vectors.py); never installed on the server.
+ml = ["torch>=2.5", "transformers>=4.46"]
+
 [dependency-groups]
 dev = [
     "httpx>=0.28",

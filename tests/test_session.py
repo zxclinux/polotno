@@ -45,7 +45,7 @@ async def test_onboarding_renders_for_user(client: AsyncClient) -> None:
     response = await client.get("/onboarding")
 
     assert response.status_code == 200
-    assert "Опитувальник з'явиться скоро" in response.text
+    assert "Які напрями тобі подобаються?" in response.text
 
 
 async def test_expired_access_is_refreshed_transparently(client: AsyncClient) -> None:

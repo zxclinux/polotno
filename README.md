@@ -31,6 +31,12 @@ uv run python -m scripts.enrich_artists    # Wikidata + укрвікі → artis
 uv run python -m scripts.seed_artworks     # artists + artworks у БД (upsert, реакції не чіпає)
 uv run python -m scripts.build_embeddings  # app/data/embeddings.npz
 uv run python -m scripts.upload_images     # WebP у bucket `artworks`
+uv run python -m scripts.anonymize_survey  # опитування → data/survey/responses.csv (без імен/email)
+
+# Вектори варіантів опитувальника (CLIP лише тут; torch на сервер не ставиться)
+uv sync --extra ml
+uv run python -m scripts.build_taste_vectors  # → app/data/taste_vectors.npz
+uv run python -m scripts.eval_cold_start      # оцінка холодного старту (таблиця в docs/DATA.md)
 ```
 
 ## Прод
