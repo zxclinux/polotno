@@ -39,7 +39,7 @@ def test_dislike_pushes_away() -> None:
 
 
 def test_zero_vector_is_none() -> None:
-    liked = np.array([[-1.5, 0.0]], dtype=np.float32)
+    liked = np.array([[-1.0, 0.0]], dtype=np.float32)
 
     assert taste_vector(unit(1, 0), liked, EMPTY) is None
 
