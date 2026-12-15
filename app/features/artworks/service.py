@@ -215,3 +215,16 @@ async def all_reactions(session: AsyncSession, user_id: int) -> dict[int, Reacti
         select(Reaction.artwork_id, Reaction.value).where(Reaction.user_id == user_id)
     )
     return dict(rows.all())
+
+
+async def reaction_counts(session: AsyncSession) -> dict[int, tuple[int, int]]:
+    rows = await session.execute(
+        select(Reaction.artwork_id, Reaction.value, func.count()).group_by(
+            Reaction.artwork_id, Reaction.value
+        )
+    )
+    counts: dict[int, tuple[int, int]] = {}
+    for artwork_id, value, n in rows.all():
+        likes, dislikes = counts.get(artwork_id, (0, 0))
+        counts[artwork_id] = (likes + n, dislikes) if value == "like" else (likes, dislikes + n)
+    return counts

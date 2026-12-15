@@ -29,7 +29,8 @@ uv run ruff check --fix . && uv run ruff format . && uv run mypy app && uv run p
 ```bash
 uv run python -m scripts.enrich_artists    # Wikidata + укрвікі → artists_enriched.csv (~3 хв)
 uv run python -m scripts.seed_artworks     # artists + artworks у БД (upsert, реакції не чіпає)
-uv run python -m scripts.build_embeddings  # app/data/embeddings.npz
+uv run python -m scripts.build_embeddings  # app/data/embeddings.npz (центровані)
+uv run python -m scripts.fetch_popularity  # перегляди Вікіпедії → app/data/popularity.npz (~5 хв)
 uv run python -m scripts.upload_images     # WebP у bucket `artworks`
 uv run python -m scripts.anonymize_survey  # опитування → data/survey/responses.csv (без імен/email)
 

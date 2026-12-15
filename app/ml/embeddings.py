@@ -12,7 +12,9 @@ class Embeddings:
     """Row i of `clip` and `pca` belongs to artwork `ids[i]`."""
 
     ids: NDArray[np.int64]
-    clip: NDArray[np.float32]  # L2-normalized CLIP ViT-B/32 image vectors, 512d
+    clip: NDArray[
+        np.float32
+    ]  # CLIP ViT-B/32 image vectors, centered on the catalog mean, L2-normalized, 512d
     pca: NDArray[np.float32]  # PCA-50 of `clip`, for clustering
 
 
