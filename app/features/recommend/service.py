@@ -1,4 +1,4 @@
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 import numpy as np
@@ -69,7 +69,3 @@ async def carousel(
         )
         for i in picked
     ]
-
-
-def for_you_order(ids: Sequence[int], scores: Mapping[int, float]) -> list[int]:
-    return sorted(ids, key=lambda i: (i not in scores, -scores.get(i, 0.0), i))

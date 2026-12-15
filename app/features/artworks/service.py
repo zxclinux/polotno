@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from math import ceil
 from typing import Any
@@ -10,7 +10,7 @@ from sqlalchemy.orm import InstrumentedAttribute, contains_eager, selectinload
 from app.features.artworks.exceptions import ArtworkNotFoundError
 from app.features.artworks.labels import ERAS, TERM_SEPARATOR
 from app.features.artworks.models import Artist, Artwork, Interaction, Reaction, ReactionValue
-from app.features.artworks.schemas import CatalogQuery, SortKey
+from app.features.artworks.schemas import CatalogQuery, OrderKey
 
 PAGE_SIZE = 24
 MAX_ARTWORK_ID = 2**31 - 1
@@ -106,7 +106,7 @@ def _filters(query: CatalogQuery, skip: str | None = None) -> list[ColumnElement
     return filters
 
 
-def _order(sort: SortKey, seed: str) -> list[ColumnElement[Any]]:
+def _order(sort: OrderKey, seed: str) -> list[ColumnElement[Any]]:
     by_id = Artwork.id.asc()
     if sort == "new":
         return [Artwork.year.desc().nulls_last(), by_id]
@@ -147,7 +147,12 @@ async def _facet(session: AsyncSession, query: CatalogQuery, name: str) -> list[
     return counts
 
 
-async def catalog(session: AsyncSession, query: CatalogQuery, seed: str) -> CatalogPage:
+async def catalog(
+    session: AsyncSession,
+    query: CatalogQuery,
+    seed: str,
+    order: OrderKey | Mapping[int, float],
+) -> CatalogPage:
     filters = _filters(query)
     counted = await session.execute(
         select(func.count()).select_from(Artwork).join(Artwork.artist).where(*filters)
@@ -155,17 +160,24 @@ async def catalog(session: AsyncSession, query: CatalogQuery, seed: str) -> Cata
     total = counted.scalar_one()
     pages = max(ceil(total / PAGE_SIZE), 1)
     page = min(query.page, pages)
-    items = await session.scalars(
-        select(Artwork)
-        .join(Artwork.artist)
-        .options(contains_eager(Artwork.artist))
-        .where(*filters)
-        .order_by(*_order(query.sort, seed))
-        .offset((page - 1) * PAGE_SIZE)
-        .limit(PAGE_SIZE)
-    )
+    offset = (page - 1) * PAGE_SIZE
+    if isinstance(order, str):
+        rows = await session.scalars(
+            select(Artwork)
+            .join(Artwork.artist)
+            .options(contains_eager(Artwork.artist))
+            .where(*filters)
+            .order_by(*_order(order, seed))
+            .offset(offset)
+            .limit(PAGE_SIZE)
+        )
+        items = list(rows)
+    else:
+        matching = await session.scalars(select(Artwork.id).join(Artwork.artist).where(*filters))
+        ranked = sorted(matching, key=lambda i: (i not in order, -order.get(i, 0.0), i))
+        items = await artworks_by_ids(session, ranked[offset : offset + PAGE_SIZE])
     facets = {name: await _facet(session, query, name) for name in FACETS}
-    return CatalogPage(list(items), total, page, pages, facets)
+    return CatalogPage(items, total, page, pages, facets)
 
 
 async def artwork_detail(session: AsyncSession, artwork_id: int) -> Artwork:

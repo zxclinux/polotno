@@ -10,6 +10,7 @@ from app.features.artworks.schemas import CatalogQuery
 from app.features.artworks.service import CatalogPage, catalog
 
 SEED = "7:2026-12-14"
+ORDER = "default"
 
 
 @dataclass
@@ -64,9 +65,9 @@ def ids_of(page: CatalogPage) -> list[int]:
 
 
 async def test_search_by_title_and_artist_name_uk(session: AsyncSession, works: Fixture) -> None:
-    by_title = await catalog(session, seed=SEED, query=CatalogQuery(q=works.marker))
+    by_title = await catalog(session, seed=SEED, order=ORDER, query=CatalogQuery(q=works.marker))
     by_painter = await catalog(
-        session, seed=SEED, query=CatalogQuery(q=f"Художниця {works.painter}")
+        session, seed=SEED, order=ORDER, query=CatalogQuery(q=f"Художниця {works.painter}")
     )
 
     assert by_title.total == 6
@@ -74,27 +75,36 @@ async def test_search_by_title_and_artist_name_uk(session: AsyncSession, works: 
 
 
 async def test_search_treats_percent_literally(session: AsyncSession, works: Fixture) -> None:
-    page = await catalog(session, seed=SEED, query=CatalogQuery(q=f"{works.marker} 100%"))
+    page = await catalog(
+        session, seed=SEED, order=ORDER, query=CatalogQuery(q=f"{works.marker} 100%")
+    )
 
     assert ids_of(page) == [works.ids["percent"]]
 
 
 async def test_filters_combine(session: AsyncSession, works: Fixture) -> None:
     page = await catalog(
-        session, seed=SEED, query=CatalogQuery(q=works.marker, genre="landscape", era="xix")
+        session,
+        seed=SEED,
+        order=ORDER,
+        query=CatalogQuery(q=works.marker, genre="landscape", era="xix"),
     )
 
     assert ids_of(page) == [works.ids["complete"]]
 
 
 async def test_combined_genre_matches_each_term(session: AsyncSession, works: Fixture) -> None:
-    page = await catalog(session, seed=SEED, query=CatalogQuery(q=works.marker, genre="abstract"))
+    page = await catalog(
+        session, seed=SEED, order=ORDER, query=CatalogQuery(q=works.marker, genre="abstract")
+    )
 
     assert ids_of(page) == [works.ids["combined"]]
 
 
 async def test_facets_ignore_own_dimension(session: AsyncSession, works: Fixture) -> None:
-    page = await catalog(session, seed=SEED, query=CatalogQuery(q=works.marker, genre="landscape"))
+    page = await catalog(
+        session, seed=SEED, order=ORDER, query=CatalogQuery(q=works.marker, genre="landscape")
+    )
 
     assert dict(page.facets["genre"]) == {"landscape": 3, "abstract": 1, "portrait": 3}
     assert dict(page.facets["style"]) == {"Realism": 1, "Cubism": 1}
@@ -102,7 +112,7 @@ async def test_facets_ignore_own_dimension(session: AsyncSession, works: Fixture
 
 
 async def test_default_sort_puts_complete_first(session: AsyncSession, works: Fixture) -> None:
-    page = await catalog(session, seed=SEED, query=CatalogQuery(q=works.marker))
+    page = await catalog(session, seed=SEED, order=ORDER, query=CatalogQuery(q=works.marker))
 
     order = ids_of(page)
     assert set(order[:2]) == {works.ids["complete"], works.ids["combined"]}
@@ -111,14 +121,16 @@ async def test_default_sort_puts_complete_first(session: AsyncSession, works: Fi
 
 
 async def test_new_sort_puts_undated_last(session: AsyncSession, works: Fixture) -> None:
-    page = await catalog(session, seed=SEED, query=CatalogQuery(q=works.marker, sort="new"))
+    page = await catalog(session, seed=SEED, order="new", query=CatalogQuery(q=works.marker))
 
     assert ids_of(page)[0] == works.ids["percent"]
     assert ids_of(page)[-1] == works.ids["undated"]
 
 
 async def test_page_beyond_last_clamps(session: AsyncSession, works: Fixture) -> None:
-    page = await catalog(session, seed=SEED, query=CatalogQuery(q=works.marker, page=99))
+    page = await catalog(
+        session, seed=SEED, order=ORDER, query=CatalogQuery(q=works.marker, page=99)
+    )
 
     assert (page.page, page.pages, page.total) == (1, 1, 6)
 
@@ -128,7 +140,7 @@ def test_unknown_sort_era_and_page_are_normalized() -> None:
         {"sort": "bogus", "era": "bogus", "page": "abc", "q": "  x "}
     )
 
-    assert (query.sort, query.era, query.page, query.q) == ("default", None, 1, "x")
+    assert (query.sort, query.era, query.page, query.q) == (None, None, 1, "x")
 
 
 @pytest.fixture
@@ -161,7 +173,7 @@ async def test_default_order_rotates_artists(
 ) -> None:
     marker, owner = three_artists
 
-    page = await catalog(session, seed=SEED, query=CatalogQuery(q=marker))
+    page = await catalog(session, seed=SEED, order=ORDER, query=CatalogQuery(q=marker))
 
     artists = [owner[i] for i in ids_of(page)]
     assert all(len(set(artists[i : i + 3])) == 3 for i in (0, 3, 6))
@@ -173,9 +185,19 @@ async def test_default_order_is_stable_per_seed(
     marker, _ = three_artists
     query = CatalogQuery(q=marker)
 
-    first = ids_of(await catalog(session, seed=SEED, query=query))
-    again = ids_of(await catalog(session, seed=SEED, query=query))
-    other = ids_of(await catalog(session, seed="8:2026-12-15", query=query))
+    first = ids_of(await catalog(session, seed=SEED, order=ORDER, query=query))
+    again = ids_of(await catalog(session, seed=SEED, order=ORDER, query=query))
+    other = ids_of(await catalog(session, seed="8:2026-12-15", order=ORDER, query=query))
 
     assert first == again
     assert first != other
+
+
+async def test_score_order_puts_unscored_last(session: AsyncSession, works: Fixture) -> None:
+    scores = {works.ids["portrait"]: 0.9, works.ids["complete"]: 0.1}
+
+    page = await catalog(session, CatalogQuery(q=works.marker), SEED, scores)
+
+    order = ids_of(page)
+    assert order[:2] == [works.ids["portrait"], works.ids["complete"]]
+    assert order[2:] == sorted(order[2:])

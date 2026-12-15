@@ -1,6 +1,5 @@
 import numpy as np
 
-from app.features.recommend.service import for_you_order
 from app.ml.taste import mmr, taste_vector
 
 EMPTY = np.zeros((0, 2), dtype=np.float32)
@@ -54,10 +53,6 @@ def test_mmr_caps_artist_and_prefers_diverse() -> None:
 
     assert 4 in picked
     assert sum(1 for i in picked if i < 4) <= 3
-
-
-def test_for_you_order_puts_unscored_last() -> None:
-    assert for_you_order([5, 3, 9, 1], {5: 0.1, 3: 0.9}) == [3, 5, 1, 9]
 
 
 def test_profile_and_dislike_follow_spec_weights() -> None:

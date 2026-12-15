@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% from "artworks/_card.html" import card %}
-{% from "artworks/_pagination.html" import pager %}
+{% from "artworks/_pagination.html" import pager with context %}
 {% block title %}Каталог · Polotno{% endblock %}
 
 {% set dimensions = [("genre", "Жанр", genre_label), ("style", "Стиль", style_label), ("era", "Епоха", era_label)] %}
 
-{% set sort_labels = {"default": "Добірка", "new": "Спершу новіші", "old": "Спершу давніші", "title": "За назвою А–Я"} %}
+{% set sort_labels = {"for_you": "Для тебе", "default": "Добірка", "new": "Спершу новіші", "old": "Спершу давніші", "title": "За назвою А–Я"} %}
 
 {% macro dd(name, title, current, end=False) %}
 <details class="dd{{ ' dd-end' if end }}">
@@ -18,15 +18,29 @@
 
 {% macro facet_dropdown(name, title, label) %}
 {% call dd(name, title, label(query[name]) if query[name] else "") %}
-  <a class="dd-item" href="{{ catalog_url(query, **{name: None}) }}"{% if not query[name] %} aria-current="true"{% endif %}><span>Усі</span></a>
+  <a class="dd-item" href="{{ catalog_url(**{name: None}) }}"{% if not query[name] %} aria-current="true"{% endif %}><span>Усі</span></a>
   {% for value, count in page.facets[name] %}
   {% set active = query[name] == value %}
-  <a class="dd-item" href="{{ catalog_url(query, **{name: None if active else value}) }}"{% if active %} aria-current="true"{% endif %}><span>{{ label(value) }}</span><span class="n">{{ count | thousands }}</span></a>
+  <a class="dd-item" href="{{ catalog_url(**{name: None if active else value}) }}"{% if active %} aria-current="true"{% endif %}><span>{{ label(value) }}</span><span class="n">{{ count | thousands }}</span></a>
   {% endfor %}
 {% endcall %}
 {% endmacro %}
 
 {% block content %}
+{% if picks %}
+<section class="section wrap rail-sec" aria-labelledby="rail-title">
+  <div class="rail-head">
+    <div><p class="eyebrow">Персональна стрічка</p><h2 class="h-sec" id="rail-title">Дібрано для тебе</h2></div>
+    <div class="rail-nav">
+      <button type="button" data-rail="-1" aria-label="Попередні"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.7 15.3a1 1 0 0 1-1.4 0l-5-5a1 1 0 0 1 0-1.4l5-5a1 1 0 1 1 1.4 1.4L8.42 9.6l4.3 4.3a1 1 0 0 1 0 1.4Z"/></svg></button>
+      <button type="button" data-rail="1" aria-label="Наступні"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.3 4.7a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4l-5 5a1 1 0 1 1-1.4-1.4l4.3-4.3-4.3-4.3a1 1 0 0 1 0-1.4Z"/></svg></button>
+    </div>
+  </div>
+  <div class="carousel" tabindex="0" aria-label="Рекомендації для тебе">
+    {% for pick in picks %}{{ card(pick.work, reactions.get(pick.work.id), loop.index0, pick.match) }}{% endfor %}
+  </div>
+</section>
+{% endif %}
 <section class="section wrap">
   <p class="eyebrow">Каталог · {{ page.total | thousands }} {{ plural_uk(page.total, ("твір", "твори", "творів")) }}</p>
   <h1 class="h-sec">Весь каталог</h1>
@@ -42,9 +56,13 @@
     <div class="filter-bar">
       {% for name, title, label in dimensions %}{{ facet_dropdown(name, title, label) }}{% endfor %}
     </div>
-    {% call dd("sort", "Сортування", sort_labels[query.sort], end=True) %}
+    {% call dd("sort", "Сортування", sort_labels[sort], end=True) %}
       {% for key, label in sort_labels.items() %}
-      <a class="dd-item" href="{{ catalog_url(query, sort=key) }}"{% if query.sort == key %} aria-current="true"{% endif %}><span>{{ label }}</span></a>
+      {% if key == "for_you" and not has_taste %}
+      <span class="dd-item" aria-disabled="true"><span>{{ label }}</span><small>Пройди опитувальник або вподобай кілька творів</small></span>
+      {% else %}
+      <a class="dd-item" href="{{ catalog_url(sort=key) }}"{% if sort == key %} aria-current="true"{% endif %}><span>{{ label }}</span></a>
+      {% endif %}
       {% endfor %}
     {% endcall %}
   </form>
@@ -53,16 +71,16 @@
   <div class="applied" aria-label="Обрані фільтри">
     <span class="applied-title">Обрано:</span>
     {% for name, title, label in dimensions if query[name] %}
-    <a class="chip" href="{{ catalog_url(query, **{name: None}) }}" aria-label="Прибрати фільтр «{{ label(query[name]) }}»">{{ label(query[name]) }}<span aria-hidden="true">×</span></a>
+    <a class="chip" href="{{ catalog_url(**{name: None}) }}" aria-label="Прибрати фільтр «{{ label(query[name]) }}»">{{ label(query[name]) }}<span aria-hidden="true">×</span></a>
     {% endfor %}
-    <a class="applied-reset" href="{{ catalog_url(query, genre=None, style=None, era=None) }}">Скинути все</a>
+    <a class="applied-reset" href="{{ catalog_url(genre=None, style=None, era=None) }}">Скинути все</a>
   </div>
   {% endif %}
 
   {% if page.total %}
   <p class="count">Знайдено {{ page.total | thousands }} {{ plural_uk(page.total, ("твір", "твори", "творів")) }}</p>
   <div class="grid">{% for work in page.items %}{{ card(work, reactions.get(work.id), loop.index0) }}{% endfor %}</div>
-  {{ pager(query, page) }}
+  {{ pager(page) }}
   {% else %}
   <div class="empty">
     <p>Нічого не знайшли</p>
