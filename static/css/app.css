@@ -94,6 +94,7 @@ label.fld{display:block;font-size:13px;letter-spacing:.04em;text-transform:upper
 .rail-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
 .rail-nav{display:flex;gap:8px}
 .rail-nav button{width:44px;height:44px;border:1px solid var(--line-2);background:var(--base);cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.rail-nav button[hidden]{display:none}
 .rail-nav button:hover{border-color:var(--ink)}
 .rail-nav svg{width:20px;height:20px}
 .carousel{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;margin-top:22px;padding:4px 2px 14px}

@@ -5,10 +5,10 @@ import numpy as np
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.features.artworks.models import Artist, Artwork
-from app.features.artworks.service import set_reaction
+from app.features.artworks.service import all_reactions, set_reaction
 from app.features.auth.models import Profile, User
 from app.features.auth.service import get_user
-from app.features.recommend.service import carousel, taste_for
+from app.features.recommend.service import Pick, carousel, taste_from
 from app.ml.embeddings import Embeddings
 from tests.helpers import new_email
 
@@ -51,6 +51,18 @@ async def make_works(session: AsyncSession, count: int) -> tuple[list[int], list
     return ids, owners
 
 
+async def taste_for(session: AsyncSession, user: User, embeddings: Embeddings) -> np.ndarray | None:
+    return taste_from(user, await all_reactions(session, user.id), embeddings, {})
+
+
+async def picks_for(
+    session: AsyncSession, embeddings: Embeddings, taste: np.ndarray, user: User, k: int
+) -> list[Pick]:
+    return await carousel(
+        session, embeddings, taste, (await all_reactions(session, user.id)).keys(), k
+    )
+
+
 def space(ids: list[int], vectors: list[np.ndarray]) -> Embeddings:
     order = np.argsort(ids)
     clip = np.stack(vectors)[order].astype(np.float32)
@@ -63,11 +75,11 @@ async def test_unlike_restores_previous_taste(session: AsyncSession) -> None:
     embeddings = space([a, b], [unit(1, 0), unit(0, 1)])
 
     await set_reaction(session, user.id, a, "like")
-    first = await taste_for(session, user, embeddings, {})
+    first = await taste_for(session, user, embeddings)
     await set_reaction(session, user.id, b, "like")
-    both = await taste_for(session, user, embeddings, {})
+    both = await taste_for(session, user, embeddings)
     await set_reaction(session, user.id, b, None)
-    again = await taste_for(session, user, embeddings, {})
+    again = await taste_for(session, user, embeddings)
 
     np.testing.assert_allclose(first, unit(1, 0))
     np.testing.assert_allclose(both, unit(1, 1), atol=1e-6)
@@ -81,7 +93,7 @@ async def test_likes_without_embeddings_are_ignored(session: AsyncSession) -> No
 
     await set_reaction(session, user.id, a, "like")
 
-    assert await taste_for(session, user, embeddings, {}) is None
+    assert await taste_for(session, user, embeddings) is None
 
 
 async def test_carousel_excludes_reacted_and_caps_artist(session: AsyncSession) -> None:
@@ -92,7 +104,7 @@ async def test_carousel_excludes_reacted_and_caps_artist(session: AsyncSession) 
     embeddings = space(ids, vectors)
     await set_reaction(session, user.id, ids[0], "like")
 
-    picks = await carousel(session, embeddings, unit(1, 0, 0, 0), user.id, k=5)
+    picks = await picks_for(session, embeddings, unit(1, 0, 0, 0), user, k=5)
 
     picked = [pick.work.id for pick in picks]
     assert ids[0] not in picked
@@ -106,7 +118,7 @@ async def test_match_spreads_between_median_and_best(session: AsyncSession) -> N
     vectors = [unit(1, 0), unit(0.9, 0.2), unit(0.7, 0.7), unit(0.2, 0.9), unit(0, 1)]
     embeddings = space(ids, vectors)
 
-    picks = await carousel(session, embeddings, unit(1, 0), user.id, k=5)
+    picks = await picks_for(session, embeddings, unit(1, 0), user, k=5)
 
     matches = {pick.work.id: pick.match for pick in picks}
     assert matches[ids[0]] == 100

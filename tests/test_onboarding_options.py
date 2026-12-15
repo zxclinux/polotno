@@ -36,3 +36,20 @@ def test_survey_has_no_personal_fields() -> None:
     assert columns == {"respondent_id", "level", "answers"} | {
         c for c in columns if c.startswith("rating_")
     }
+
+
+def test_respondents_are_not_in_submission_order() -> None:
+    from scripts.anonymize_survey import RAW, anonymize
+
+    raw_levels = pd.read_csv(RAW).iloc[:, 2].tolist()
+
+    assert anonymize()["level"].tolist() != raw_levels
+
+
+def test_rated_works_have_one_definition() -> None:
+    import scripts.anonymize_survey as survey
+    import scripts.build_taste_vectors as vectors
+    import scripts.dataset as dataset
+
+    assert survey.RATED_IMAGE_NUMBERS is dataset.RATED_IMAGE_NUMBERS
+    assert vectors.RATED_IMAGE_NUMBERS is dataset.RATED_IMAGE_NUMBERS

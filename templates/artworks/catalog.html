@@ -32,11 +32,11 @@
   <div class="rail-head">
     <div><p class="eyebrow">Персональна стрічка</p><h2 class="h-sec" id="rail-title">Дібрано для тебе</h2></div>
     <div class="rail-nav">
-      <button type="button" data-rail="-1" aria-label="Попередні"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.7 15.3a1 1 0 0 1-1.4 0l-5-5a1 1 0 0 1 0-1.4l5-5a1 1 0 1 1 1.4 1.4L8.42 9.6l4.3 4.3a1 1 0 0 1 0 1.4Z"/></svg></button>
-      <button type="button" data-rail="1" aria-label="Наступні"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.3 4.7a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4l-5 5a1 1 0 1 1-1.4-1.4l4.3-4.3-4.3-4.3a1 1 0 0 1 0-1.4Z"/></svg></button>
+      <button type="button" data-rail="-1" aria-label="Попередні" hidden><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.7 15.3a1 1 0 0 1-1.4 0l-5-5a1 1 0 0 1 0-1.4l5-5a1 1 0 1 1 1.4 1.4L8.42 9.6l4.3 4.3a1 1 0 0 1 0 1.4Z"/></svg></button>
+      <button type="button" data-rail="1" aria-label="Наступні" hidden><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.3 4.7a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4l-5 5a1 1 0 1 1-1.4-1.4l4.3-4.3-4.3-4.3a1 1 0 0 1 0-1.4Z"/></svg></button>
     </div>
   </div>
-  <div class="carousel" tabindex="0" aria-label="Рекомендації для тебе">
+  <div class="carousel" role="region" tabindex="0" aria-label="Рекомендації для тебе">
     {% for pick in picks %}{{ card(pick.work, reactions.get(pick.work.id), loop.index0, pick.match) }}{% endfor %}
   </div>
 </section>

@@ -28,6 +28,7 @@ from app.features.artworks.schemas import (
     resolve_order,
 )
 from app.features.artworks.service import (
+    all_reactions,
     artwork_detail,
     artworks_by_ids,
     catalog,
@@ -37,7 +38,7 @@ from app.features.artworks.service import (
     set_reaction,
 )
 from app.features.auth.dependencies import CurrentUser, OnboardedUser
-from app.features.recommend.service import carousel, scores_for, taste_for
+from app.features.recommend.service import carousel, scores_for, taste_from
 from app.ml.similarity import similar
 
 router = APIRouter()
@@ -87,18 +88,18 @@ async def catalog_page(
     query: Annotated[CatalogQuery, Query()],
 ) -> HTMLResponse:
     embeddings = request.app.state.embeddings
-    taste = await taste_for(session, user, embeddings, request.app.state.taste_vectors)
+    reactions = await all_reactions(session, user.id)
+    taste = taste_from(user, reactions, embeddings, request.app.state.taste_vectors)
     scores = scores_for(embeddings, taste) if taste is not None else None
     sort, order = resolve_order(query.sort, scores)
     seed = f"{user.id}:{datetime.now(UTC).date()}"
     page = await catalog(session, query, seed, order)
     unfiltered = not (query.q or query.genre or query.style or query.era)
     picks = (
-        await carousel(session, embeddings, taste, user.id)
+        await carousel(session, embeddings, taste, reactions.keys())
         if taste is not None and page.page == 1 and unfiltered
         else []
     )
-    shown = [work.id for work in page.items] + [pick.work.id for pick in picks]
     default_sort: SortKey = "for_you" if scores is not None else "default"
     context = {
         "user": user,
@@ -108,7 +109,7 @@ async def catalog_page(
         "has_taste": taste is not None,
         "page": page,
         "picks": picks,
-        "reactions": await reactions_for(session, user.id, shown),
+        "reactions": reactions,
         "catalog_url": partial(catalog_link, query, default_sort),
     }
     return templates.TemplateResponse(request, "artworks/catalog.html", context)

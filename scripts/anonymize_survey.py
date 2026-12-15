@@ -10,15 +10,15 @@ from pathlib import Path
 import pandas as pd
 
 from app.features.onboarding.options import LABEL_TO_KEY, STEPS
-from scripts.dataset import load_artists, load_artworks
+from scripts.dataset import RATED_IMAGE_NUMBERS, load_artists, load_artworks
 
 RAW = Path("data/raw/survey/survey_responses.csv")
 OUT = Path("data/survey/responses.csv")
-RATED_IMAGE_NUMBERS = [13, 78, 192, 393, 1402, 2010, 2617, 2923, 4284, 6797, 8062, 10646]
+SHUFFLE_SEED = 2026
 
 
 def anonymize() -> pd.DataFrame:
-    raw = pd.read_csv(RAW)
+    raw = pd.read_csv(RAW).sample(frac=1, random_state=SHUFFLE_SEED).reset_index(drop=True)
     columns = list(raw.columns)
     level = columns[2]
     step_columns = dict(zip((step.key for step in STEPS), columns[3:7], strict=True))

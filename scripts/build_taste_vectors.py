@@ -19,9 +19,8 @@ from transformers import CLIPModel, CLIPProcessor
 from app.features.onboarding.options import OPTION_KEYS
 from app.ml.embeddings import load_embeddings
 from app.ml.taste import TASTE_VECTORS_PATH
-from scripts.dataset import load_artists, load_artworks
+from scripts.dataset import RATED_IMAGE_NUMBERS, load_artists, load_artworks
 
-RATED_IMAGE_NUMBERS = [13, 78, 192, 393, 1402, 2010, 2617, 2923, 4284, 6797, 8062, 10646]
 MODEL = "openai/clip-vit-base-patch32"
 MOOD_NEIGHBOURS = 150
 

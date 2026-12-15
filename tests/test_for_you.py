@@ -178,3 +178,34 @@ async def test_choosing_dobirka_writes_sort_default_when_taste_exists(
     menu = menu[: menu.index("</div>")]
     assert re.search(r'href="[^"]*sort=default[^"]*"[^>]*><span>Добірка', menu)
     assert re.search(r'href="(/catalog\?q=[^"&]*)"[^>]*aria-current="true"><span>Для тебе', menu)
+
+
+async def test_catalog_reads_reactions_once(
+    client: AsyncClient, started_app: FastAPI, world: World
+) -> None:
+    from sqlalchemy import event
+
+    from app.core.db import engine
+
+    await answering(client, "genres:portrait")
+    statements: list[str] = []
+
+    def record(conn: object, cursor: object, statement: str, *rest: object) -> None:
+        statements.append(statement)
+
+    event.listen(engine.sync_engine, "before_cursor_execute", record)
+    try:
+        await client.get("/catalog")
+    finally:
+        event.remove(engine.sync_engine, "before_cursor_execute", record)
+
+    assert sum("FROM reactions" in s for s in statements) == 1
+
+
+async def test_carousel_is_a_region_with_js_only_arrows(client: AsyncClient, world: World) -> None:
+    await answering(client, "genres:portrait")
+
+    page = (await client.get("/catalog")).text
+
+    assert re.search(r'class="carousel"[^>]*role="region"', page)
+    assert all(" hidden" in tag for tag in re.findall(r"<button[^>]*data-rail[^>]*>", page))

@@ -208,3 +208,10 @@ async def same_artist(session: AsyncSession, work: Artwork, k: int) -> list[Artw
         .limit(k)
     )
     return list(rows)
+
+
+async def all_reactions(session: AsyncSession, user_id: int) -> dict[int, ReactionValue]:
+    rows = await session.execute(
+        select(Reaction.artwork_id, Reaction.value).where(Reaction.user_id == user_id)
+    )
+    return dict(rows.all())

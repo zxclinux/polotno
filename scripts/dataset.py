@@ -9,6 +9,7 @@ from pathlib import Path
 import pandas as pd
 
 RAW = Path("data/raw/polotno_data")
+RATED_IMAGE_NUMBERS = (13, 78, 192, 393, 1402, 2010, 2617, 2923, 4284, 6797, 8062, 10646)
 
 
 UNTITLED = "Без назви"

@@ -1,11 +1,10 @@
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 
 import numpy as np
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.features.artworks.models import Artwork, Reaction
+from app.features.artworks.models import Artwork, ReactionValue
 from app.features.artworks.service import artworks_by_ids
 from app.features.auth.models import User
 from app.ml.embeddings import Embeddings
@@ -21,17 +20,15 @@ class Pick:
     match: int
 
 
-async def taste_for(
-    session: AsyncSession, user: User, embeddings: Embeddings, vectors: Mapping[str, Vector]
+def taste_from(
+    user: User,
+    reactions: Mapping[int, ReactionValue],
+    embeddings: Embeddings,
+    vectors: Mapping[str, Vector],
 ) -> Vector | None:
     base = base_vector(user.profile.taste_answers or [], vectors)
-    reactions = await session.execute(
-        select(Reaction.artwork_id, Reaction.value).where(Reaction.user_id == user.id)
-    )
-    liked: list[int] = []
-    disliked: list[int] = []
-    for artwork_id, value in reactions.all():
-        (liked if value == "like" else disliked).append(artwork_id)
+    liked = [i for i, value in reactions.items() if value == "like"]
+    disliked = [i for i, value in reactions.items() if value == "dislike"]
     return taste_vector(
         base,
         embeddings.clip[rows_of(embeddings, liked)],
@@ -44,12 +41,14 @@ def scores_for(embeddings: Embeddings, taste: Vector) -> dict[int, float]:
 
 
 async def carousel(
-    session: AsyncSession, embeddings: Embeddings, taste: Vector, user_id: int, k: int = 20
+    session: AsyncSession,
+    embeddings: Embeddings,
+    taste: Vector,
+    exclude: Collection[int],
+    k: int = 20,
 ) -> list[Pick]:
     scores = embeddings.clip @ taste
-    reacted = set(
-        await session.scalars(select(Reaction.artwork_id).where(Reaction.user_id == user_id))
-    )
+    reacted = set(exclude)
     ranked = [int(row) for row in np.argsort(-scores)]
     rows = [row for row in ranked if int(embeddings.ids[row]) not in reacted][:CANDIDATES]
     works = {
