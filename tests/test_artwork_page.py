@@ -96,3 +96,15 @@ async def test_artwork_without_embedding_shows_same_artist(
     similar = response.text[response.text.index("Схожі твори") :]
     assert f'href="/artworks/{sibling.id}"' in similar
     assert f'href="/artworks/{work.id}"' not in similar
+
+
+async def test_like_and_dislike_sit_next_to_the_title(
+    member: AsyncClient, session: AsyncSession
+) -> None:
+    work = await add_work(session, await add_artist(session), "Вечір")
+
+    page = (await member.get(f"/artworks/{work.id}")).text
+
+    head = page[page.index('class="d-head"') : page.index('class="detail"')]
+    assert 'data-value="like"' in head
+    assert 'data-value="dislike"' in head

@@ -1,4 +1,4 @@
-/* Полотно design tokens — Kolyska gallery style. Copy to static/css/tokens.css.
+/* Polotno design tokens — Kolyska gallery style. Copy to static/css/tokens.css.
    Committed single light world: square corners, cream ground, brick-red accents,
    Inter Tight everywhere, artworks at their own proportions. Components use these
    tokens, never raw hex. */
@@ -44,7 +44,7 @@
   --gut-r:max(16px,env(safe-area-inset-right,0px));
   --r-badge:4px;           /* only badges; everything else radius 0; avatars are circles */
   --f:"Inter Tight","Helvetica Neue",Arial,system-ui,sans-serif;
-  --f-brand:"Unbounded","Inter Tight",sans-serif;  /* the «Полотно» wordmark only */
+  --f-brand:"Unbounded","Inter Tight",sans-serif;  /* the «Polotno» wordmark only */
   color-scheme:light;
 }
 /* type scale (Inter Tight): Hero 88/500 · Page title 48/700 · Section 36/500 ·

@@ -1,5 +1,5 @@
 {% extends "bare.html" %}
-{% block title %}Твої вподобання · Полотно{% endblock %}
+{% block title %}Твої вподобання · Polotno{% endblock %}
 {% block content %}
 <form class="ob" method="post" action="/onboarding" data-steps="{{ steps | length }}">
   <div class="steps" aria-hidden="true" hidden>{% for step in steps %}<i class="dot{{ ' on' if loop.first }}"></i>{% endfor %}</div>

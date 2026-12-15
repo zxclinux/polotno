@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "artworks/_card.html" import card %}
 {% from "artworks/_pagination.html" import pager with context %}
-{% block title %}Каталог · Полотно{% endblock %}
+{% block title %}Каталог · Polotno{% endblock %}
 
 {% set dimensions = [("genre", "Жанр", genre_label), ("style", "Стиль", style_label), ("era", "Епоха", era_label)] %}
 
@@ -38,7 +38,7 @@
   </div>
   {% endif %}
   <div class="hero-in">
-    <p class="eyebrow">Полотно · {{ page.total | thousands }} {{ plural_uk(page.total, ("твір", "твори", "творів")) }}</p>
+    <p class="eyebrow">Polotno · {{ page.total | thousands }} {{ plural_uk(page.total, ("твір", "твори", "творів")) }}</p>
     <h1 id="hero-title">{% if landing %}Українське мистецтво<br>в одному місці{% else %}Каталог{% endif %}</h1>
     {% if landing %}<p class="hero-lead">Живопис, графіка й народне мистецтво. Що більше вподобаєш, то точніше добірка для тебе.</p>{% endif %}
     <form class="hero-search" method="get" action="/catalog" role="search">
@@ -56,7 +56,6 @@
 <section class="sec wrap" aria-labelledby="rail-title">
   <div class="sec-head">
     <h2 class="h-sec" id="rail-title">Дібрано для тебе</h2>
-    <p class="sec-note">З урахуванням твоїх вподобань</p>
     <div class="rail-nav">
       {% for direction, label in (("-1", "Попередні"), ("1", "Наступні")) %}
       <button type="button" data-rail="{{ direction }}" aria-label="{{ label }}" hidden><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="{{ arrows[direction] }}"/></svg></button>

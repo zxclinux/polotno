@@ -42,8 +42,9 @@ async def test_logo_mark_and_favicon(client: AsyncClient) -> None:
     response = await client.get("/login")
 
     assert 'rel="icon"' in response.text
-    assert "/static/img/logo.svg" in response.text
-    assert (await client.get("/static/img/logo.svg")).status_code == 200
+    assert "/static/img/star.svg" in response.text
+    assert ">Polotno<" in response.text
+    assert (await client.get("/static/img/star.svg")).status_code == 200
 
 
 async def test_every_header_page_closes_open_menus(

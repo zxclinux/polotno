@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
 {% include "head.html" %}
-  <title>{% block title %}Полотно{% endblock %}</title>
+  <title>{% block title %}Polotno{% endblock %}</title>
 </head>
 <body>
   {% from "icons.html" import icon %}
@@ -16,7 +16,7 @@
         <a href="{{ href }}"{% if active == key %} aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
       </nav>
-      <a class="brand-link" href="/" aria-label="Полотно, на головну">{{ brand("brand") }}</a>
+      <a class="brand-link" href="/" aria-label="Polotno, на головну">{{ brand("brand") }}</a>
       <div class="acct">
         <span class="acct-name">{{ user.name }}</span>
         <details class="acct-menu">
@@ -51,7 +51,7 @@
         <p>WikiArt, Wikidata, Вікіпедія</p>
       </div>
     </div>
-    <p class="foot-word" aria-hidden="true">Полотно</p>
+    <p class="foot-word" aria-hidden="true">Polotno</p>
   </footer>
   <nav class="tabbar" aria-label="Розділи">
     {% for key, href, label in nav_items %}

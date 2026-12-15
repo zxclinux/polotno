@@ -150,7 +150,7 @@ label.fld{display:block;font-size:14px;color:var(--muted)}
 .like[hidden]{display:none}
 .like svg{width:24px;height:24px;color:var(--base);stroke-width:1.8;filter:drop-shadow(0 1px 2px color-mix(in srgb,var(--ink) 55%,transparent));transition:transform .15s,color .15s}
 .like:hover svg{transform:scale(1.08)}
-.like[aria-pressed="true"] svg{color:var(--red-600);fill:currentColor}
+.like[aria-pressed="true"] svg{color:var(--red-500);fill:currentColor}
 .promo{min-height:236px;padding:28px;background:var(--red-600);color:var(--base);display:flex;flex-direction:column;justify-content:space-between;gap:24px}
 .promo>span:first-child{font-size:24px;font-weight:500;line-height:1.2}
 .promo-go{display:flex;gap:8px;align-items:center;min-height:44px;font-weight:500}
@@ -186,12 +186,16 @@ label.fld{display:block;font-size:14px;color:var(--muted)}
 .it dt{font-size:14px;color:var(--muted)}
 .it dd{margin:0;font-size:18px;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
 .it a{color:var(--red-600);text-decoration:underline;text-underline-offset:3px}
-.d-actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-.d-react[hidden]{display:none}
-.d-like{display:inline-flex;align-items:center;height:56px;padding:0 24px;border:1px solid var(--ink);background:transparent;cursor:pointer;font-size:16px;font-weight:500;font-family:inherit;color:var(--ink);transition:background .12s,color .12s}
-.d-like:hover{background:var(--surface)}
-.d-react[aria-pressed="true"].d-like{background:var(--ink);color:var(--base)}
-.btn-primary.d-react[aria-pressed="true"]{background:var(--ink)}
+.d-head{margin-top:24px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px 32px;flex-wrap:wrap}
+.d-head .d-title{margin-top:0}
+.d-actions{display:flex;gap:12px;flex-wrap:wrap}
+.d-btn{display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 20px;border:1px solid var(--ink);background:transparent;cursor:pointer;font-size:16px;font-weight:500;font-family:inherit;color:var(--ink);transition:background var(--dur-fast),color var(--dur-fast),border-color var(--dur-fast)}
+.d-btn[hidden]{display:none}
+.d-btn svg{width:22px;height:22px}
+.d-btn:hover{background:var(--surface)}
+.d-btn[data-value="like"][aria-pressed="true"]{border-color:var(--red-500);color:var(--red-500)}
+.d-btn[data-value="like"][aria-pressed="true"] svg{fill:currentColor}
+.d-btn[data-value="dislike"][aria-pressed="true"]{background:var(--ink);color:var(--base)}
 .bio{display:flex;flex-direction:column;gap:16px;font-size:18px;line-height:1.6}
 .bio-name{font-size:20px;font-weight:500}
 .bio .facts{font-size:15px;color:var(--muted)}
