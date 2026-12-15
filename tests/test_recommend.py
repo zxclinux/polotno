@@ -100,14 +100,15 @@ async def test_carousel_excludes_reacted_and_caps_artist(session: AsyncSession) 
     assert sum(1 for i in picked if owners[ids.index(i)] == owners[0]) <= 3
 
 
-async def test_match_is_percentile(session: AsyncSession) -> None:
+async def test_match_spreads_between_median_and_best(session: AsyncSession) -> None:
     user = await make_user(session)
-    ids, _ = await make_works(session, 4)
-    embeddings = space(ids, [unit(1, 0), unit(0.9, 0.1), unit(0.5, 0.5), unit(0, 1)])
+    ids, _ = await make_works(session, 5)
+    vectors = [unit(1, 0), unit(0.9, 0.2), unit(0.7, 0.7), unit(0.2, 0.9), unit(0, 1)]
+    embeddings = space(ids, vectors)
 
-    picks = await carousel(session, embeddings, unit(1, 0), user.id, k=4)
+    picks = await carousel(session, embeddings, unit(1, 0), user.id, k=5)
 
-    matches = [pick.match for pick in picks]
-    assert matches[0] == 100
-    assert all(0 <= m <= 100 for m in matches)
-    assert sorted(matches, reverse=True)[0] == matches[0]
+    matches = {pick.work.id: pick.match for pick in picks}
+    assert matches[ids[0]] == 100
+    assert 0 < matches[ids[1]] < 100
+    assert matches[ids[3]] == matches[ids[4]] == 0

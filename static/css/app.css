@@ -183,6 +183,7 @@ label.fld{display:block;font-size:13px;letter-spacing:.04em;text-transform:upper
 .ob-step{border:0;margin:0;padding:0;min-width:0;width:100%;display:flex;flex-direction:column;align-items:center;gap:14px}
 .ob-step[hidden]{display:none}
 .ob-q{padding:0;width:100%}
+.ob-q .eyebrow{display:block;margin-bottom:8px}
 .ob-q h2{font-size:clamp(26px,4vw,36px)}
 .ob-q:focus{outline:none}
 .ob .hint{margin:0;color:var(--muted);max-width:52ch}
@@ -212,6 +213,7 @@ label.fld{display:block;font-size:13px;letter-spacing:.04em;text-transform:upper
   .page{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
   .grid{gap:16px}
   .pickgrid{grid-template-columns:repeat(2,1fr)}
+  .pick{aspect-ratio:auto;min-height:76px}
   .auth-card{padding:28px 20px}
   .art{inset:6px}
   .like{right:8px;top:8px}

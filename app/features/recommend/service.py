@@ -59,13 +59,14 @@ async def carousel(
     rows = [row for row in rows if int(embeddings.ids[row]) in works]
     candidates = [works[int(embeddings.ids[row])] for row in rows]
     picked = mmr(scores[rows], embeddings.clip[rows], [work.artist_id for work in candidates], k)
-    ordered = np.sort(scores)
+    median, best = float(np.median(scores)), float(scores.max())
+    span = best - median
     return [
         Pick(
             work=candidates[i],
-            match=round(
-                100 * np.searchsorted(ordered, scores[rows[i]], side="right") / len(scores)
-            ),
+            match=int(np.clip(round(100 * (scores[rows[i]] - median) / span), 0, 100))
+            if span > 0
+            else 100,
         )
         for i in picked
     ]

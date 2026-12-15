@@ -5,8 +5,7 @@
   <div class="steps" aria-hidden="true" hidden>{% for step in steps %}<i class="dot{{ ' on' if loop.first }}"></i>{% endfor %}</div>
   {% for step in steps %}
   <fieldset class="ob-step" data-step="{{ loop.index0 }}">
-    <p class="eyebrow">Крок {{ loop.index }} / {{ steps | length }}</p>
-    <legend class="ob-q"><h2>{{ step.question }}</h2></legend>
+    <legend class="ob-q"><span class="eyebrow">Крок {{ loop.index }} / {{ steps | length }}</span><h2>{{ step.question }}</h2></legend>
     <p class="hint">{{ step.hint }}</p>
     <div class="pickgrid">
       {% for option in step.options %}
