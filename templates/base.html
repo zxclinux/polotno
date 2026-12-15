@@ -6,16 +6,17 @@
 </head>
 <body>
   {% from "icons.html" import icon %}
+  {% from "brand.html" import brand with context %}
   {% set nav_items = [("catalog", "/catalog", "Каталог"), ("clusters", "/clusters", "Кластери"),
                       ("tests", "/tests", "Тести"), ("chat", "/chat", "Чат")] %}
   <header class="nav">
     <div class="nav-in">
-      <a class="brand" href="/"><img src="{{ url_for('static', path='img/logo.svg').path }}" alt="" width="22" height="22">Polotno</a>
       <nav class="menu" aria-label="Основна навігація">
         {% for key, href, label in nav_items %}
         <a href="{{ href }}"{% if active == key %} aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
       </nav>
+      <a class="brand-link" href="/" aria-label="Polotno, на головну">{{ brand("brand") }}</a>
       <div class="acct">
         <span class="acct-name">{{ user.name }}</span>
         <details class="acct-menu">
@@ -31,6 +32,27 @@
     </div>
   </header>
   <main class="page">{% block content %}{% endblock %}</main>
+  <footer class="foot">
+    <div class="foot-in">
+      <div class="foot-about">
+        {{ brand("brand") }}
+        <p>Персональний простір українського мистецтва: каталог, рекомендації й куратор, що вчаться з твоїх вподобань.</p>
+      </div>
+      <nav class="foot-col" aria-label="Розділи">
+        <h2>Розділи</h2>
+        {% for key, href, label in nav_items %}<a href="{{ href }}">{{ label }}</a>{% endfor %}
+      </nav>
+      <nav class="foot-col" aria-label="Акаунт">
+        <h2>Акаунт</h2>
+        <a href="/onboarding">Мої вподобання</a>
+      </nav>
+      <div class="foot-col">
+        <h2>Дані</h2>
+        <p>WikiArt, Wikidata, Вікіпедія</p>
+      </div>
+    </div>
+    <p class="foot-word" aria-hidden="true">Polotno</p>
+  </footer>
   <nav class="tabbar" aria-label="Розділи">
     {% for key, href, label in nav_items %}
     <a href="{{ href }}"{% if active == key %} aria-current="page"{% endif %}>{{ icon(key) }}<span>{{ label }}</span></a>

@@ -1,12 +1,14 @@
+import { masonry } from "./masonry.js";
 import { bindReactions } from "./reactions.js";
 
 bindReactions();
+for (const grid of document.querySelectorAll(".grid")) masonry(grid);
 
 const rail = document.querySelector(".carousel");
 if (rail) {
   const step = (direction) => {
     const card = rail.querySelector(".card");
-    rail.scrollBy({ left: direction * ((card?.offsetWidth ?? 240) + 20) });
+    rail.scrollBy({ left: direction * ((card?.offsetWidth ?? 302) + 24) });
   };
   for (const button of document.querySelectorAll("[data-rail]")) {
     button.hidden = false;

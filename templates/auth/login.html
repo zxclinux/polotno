@@ -1,9 +1,10 @@
 {% extends "bare.html" %}
+{% from "brand.html" import brand with context %}
 {% from "auth/_field.html" import field with context %}
 {% block title %}Вхід · Polotno{% endblock %}
 {% block content %}
 <div class="auth"><div class="auth-card">
-  <div class="brand-xl"><img src="{{ url_for('static', path='img/logo.svg').path }}" alt="" width="34" height="34">Polotno</div>
+  {{ brand("brand brand-xl") }}
   <p class="sub">Персональний простір українського мистецтва</p>
   <form class="stack" method="post" action="/login" novalidate>
     {{ field("email", "Пошта", "email", "email", "Введи пошту") }}
