@@ -1,5 +1,6 @@
 """Cold-start check (hypothesis Г4): does the onboarding profile rank the 12 survey works the
-way each respondent rated them? Compared with popularity and random order.
+way each respondent rated them? Also Wikipedia pageviews alone, the hybrid the app ranks by,
+survey popularity and random order.
 
     uv run python -m scripts.eval_cold_start
 """
@@ -9,7 +10,9 @@ from collections.abc import Mapping, Sequence
 import numpy as np
 import pandas as pd
 
+from app.features.recommend.service import hybrid
 from app.ml.embeddings import Embeddings, load_embeddings
+from app.ml.popularity import Popularity, load_popularity
 from app.ml.similarity import rows_of
 from app.ml.taste import Vector, base_vector, load_taste_vectors
 
@@ -30,20 +33,29 @@ def _metrics(scores: np.ndarray, ratings: np.ndarray) -> tuple[float, float]:
 
 
 def evaluate(
-    responses: pd.DataFrame, vectors: Mapping[str, Vector], embeddings: Embeddings
+    responses: pd.DataFrame,
+    vectors: Mapping[str, Vector],
+    embeddings: Embeddings,
+    popularity: Popularity,
 ) -> pd.DataFrame:
     rating_columns = [c for c in responses.columns if c.startswith("rating_")]
     artwork_ids = [int(c.removeprefix("rating_")) for c in rating_columns]
-    works = embeddings.clip[rows_of(embeddings, artwork_ids)]
+    rows_rated = rows_of(embeddings, artwork_ids)
+    works = embeddings.clip[rows_rated]
+    prior = popularity.prior[rows_rated]
     ratings = responses[rating_columns].to_numpy(dtype=float)
     rng = np.random.default_rng(0)
 
-    rows: dict[str, list[tuple[float, float]]] = {"profile": [], "popular": [], "random": []}
+    keys = ("profile", "wiki", "hybrid", "popular", "random")
+    rows: dict[str, list[tuple[float, float]]] = {key: [] for key in keys}
     for i, answers in enumerate(responses["answers"].fillna("")):
         own = ratings[i]
         base = base_vector(answers.split(";"), vectors)
         if base is not None:
             rows["profile"].append(_metrics(works @ base, own))
+            mixed = hybrid(embeddings, base, popularity.prior)[rows_rated]
+            rows["hybrid"].append(_metrics(mixed, own))
+        rows["wiki"].append(_metrics(prior, own))
         others = np.delete(ratings, i, axis=0).mean(axis=0)
         rows["popular"].append(_metrics(others, own))
         shuffled = [
@@ -53,7 +65,9 @@ def evaluate(
 
     names = {
         "profile": "Профіль з опитувальника",
-        "popular": "Популярність (leave-one-out)",
+        "wiki": "Перегляди Вікіпедії",
+        "hybrid": "Гібрид (профіль + Вікіпедія)",
+        "popular": "Популярність з опитування (leave-one-out)",
         "random": "Випадково (1000 перестановок)",
     }
     return pd.DataFrame(
@@ -64,4 +78,5 @@ def evaluate(
 
 if __name__ == "__main__":
     responses = pd.read_csv("data/survey/responses.csv")
-    print(evaluate(responses, load_taste_vectors(), load_embeddings()).to_string())
+    table = evaluate(responses, load_taste_vectors(), load_embeddings(), load_popularity())
+    print(table.to_string())
