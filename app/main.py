@@ -18,6 +18,7 @@ from app.features.health.router import router as health_router
 from app.features.onboarding.router import router as onboarding_router
 from app.features.pages.router import router as pages_router
 from app.ml.embeddings import load_embeddings
+from app.ml.popularity import load_popularity
 from app.ml.taste import load_taste_vectors
 
 
@@ -25,6 +26,7 @@ from app.ml.taste import load_taste_vectors
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.embeddings = load_embeddings()
     app.state.taste_vectors = load_taste_vectors()
+    app.state.popularity = load_popularity()
     yield
     await engine.dispose()
 

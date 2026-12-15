@@ -37,3 +37,28 @@ def test_period_is_twelve_full_months() -> None:
 
     assert last_twelve_months(date(2026, 12, 15)) == ("20251201", "20261130")
     assert last_twelve_months(date(2026, 1, 3)) == ("20250101", "20251231")
+
+
+def test_zscore_constant_is_zero() -> None:
+    from app.ml.popularity import zscore
+
+    np.testing.assert_allclose(zscore(np.array([0.3, 0.3, 0.3])), [0, 0, 0])
+
+
+def test_blend_without_reactions_is_prior() -> None:
+    from app.ml.popularity import blend
+
+    prior = np.array([0.2, 0.9], dtype=np.float32)
+    none = np.zeros(2)
+
+    np.testing.assert_allclose(blend(prior, none, none), prior)
+
+
+def test_blend_moves_with_likes() -> None:
+    from app.ml.popularity import blend
+
+    prior = np.array([0.2, 0.2], dtype=np.float32)
+
+    moved = blend(prior, np.array([10, 0]), np.array([0, 10]))
+
+    assert moved[0] > 0.2 > moved[1]

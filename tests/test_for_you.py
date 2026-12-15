@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.features.artworks.models import Artist, Artwork
 from app.ml.embeddings import Embeddings
+from app.ml.popularity import Popularity
 from tests.helpers import join, sign_up
 
 PORTRAIT = np.array([1, 0, 0, 0], dtype=np.float32)
@@ -53,11 +54,13 @@ async def world(session: AsyncSession, started_app: FastAPI) -> AsyncIterator[Wo
         ids=np.array([i for i, _ in vectors], dtype=np.int64), clip=clip, pca=clip
     )
     state = started_app.state
-    shipped = state.embeddings, state.taste_vectors
+    shipped = state.embeddings, state.taste_vectors, state.popularity
     state.embeddings = embeddings
+    flat = np.zeros(len(embeddings.ids), dtype=np.float32)
+    state.popularity = Popularity(ids=embeddings.ids, prior=flat)
     state.taste_vectors = {"genres:portrait": PORTRAIT, "genres:landscape": LANDSCAPE}
     yield World(marker, ids["portrait"], ids["landscape"])
-    state.embeddings, state.taste_vectors = shipped
+    state.embeddings, state.taste_vectors, state.popularity = shipped
 
 
 async def answering(client: AsyncClient, *answers: str) -> AsyncClient:
@@ -199,7 +202,8 @@ async def test_catalog_reads_reactions_once(
     finally:
         event.remove(engine.sync_engine, "before_cursor_execute", record)
 
-    assert sum("FROM reactions" in s for s in statements) == 1
+    user_reactions = [s for s in statements if "FROM reactions" in s and "user_id" in s]
+    assert len(user_reactions) == 1
 
 
 async def test_carousel_is_a_region_with_js_only_arrows(client: AsyncClient, world: World) -> None:

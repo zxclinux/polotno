@@ -38,7 +38,13 @@ from app.features.artworks.service import (
     set_reaction,
 )
 from app.features.auth.dependencies import CurrentUser, OnboardedUser
-from app.features.recommend.service import carousel, scores_for, taste_from
+from app.features.recommend.service import (
+    carousel,
+    hybrid,
+    popularity_now,
+    scores_for,
+    taste_from,
+)
 from app.ml.similarity import similar
 
 router = APIRouter()
@@ -90,14 +96,19 @@ async def catalog_page(
     embeddings = request.app.state.embeddings
     reactions = await all_reactions(session, user.id)
     taste = taste_from(user, reactions, embeddings, request.app.state.taste_vectors)
-    scores = scores_for(embeddings, taste) if taste is not None else None
+    ranking = (
+        hybrid(embeddings, taste, await popularity_now(session, request.app.state.popularity))
+        if taste is not None
+        else None
+    )
+    scores = scores_for(embeddings, ranking) if ranking is not None else None
     sort, order = resolve_order(query.sort, scores)
     seed = f"{user.id}:{datetime.now(UTC).date()}"
     page = await catalog(session, query, seed, order)
     unfiltered = not (query.q or query.genre or query.style or query.era)
     picks = (
-        await carousel(session, embeddings, taste, reactions.keys())
-        if taste is not None and page.page == 1 and unfiltered
+        await carousel(session, embeddings, ranking, reactions.keys())
+        if ranking is not None and page.page == 1 and unfiltered
         else []
     )
     default_sort: SortKey = "for_you" if scores is not None else "default"

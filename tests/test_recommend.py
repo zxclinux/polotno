@@ -8,7 +8,7 @@ from app.features.artworks.models import Artist, Artwork
 from app.features.artworks.service import all_reactions, set_reaction
 from app.features.auth.models import Profile, User
 from app.features.auth.service import get_user
-from app.features.recommend.service import Pick, carousel, taste_from
+from app.features.recommend.service import Pick, carousel, hybrid, taste_from
 from app.ml.embeddings import Embeddings
 from tests.helpers import new_email
 
@@ -58,9 +58,9 @@ async def taste_for(session: AsyncSession, user: User, embeddings: Embeddings) -
 async def picks_for(
     session: AsyncSession, embeddings: Embeddings, taste: np.ndarray, user: User, k: int
 ) -> list[Pick]:
-    return await carousel(
-        session, embeddings, taste, (await all_reactions(session, user.id)).keys(), k
-    )
+    scores = hybrid(embeddings, taste, np.zeros(len(embeddings.ids), dtype=np.float32))
+    reacted = (await all_reactions(session, user.id)).keys()
+    return await carousel(session, embeddings, scores, reacted, k)
 
 
 def space(ids: list[int], vectors: list[np.ndarray]) -> Embeddings:
@@ -124,3 +124,11 @@ async def test_match_spreads_between_median_and_best(session: AsyncSession) -> N
     assert matches[ids[0]] == 100
     assert 0 < matches[ids[1]] < 100
     assert matches[ids[3]] == matches[ids[4]] == 0
+
+
+def test_hybrid_prefers_popular_among_equals() -> None:
+    embeddings = space([10, 20, 30], [unit(1, 1), unit(1, -1), unit(-1, 0)])
+
+    scores = hybrid(embeddings, unit(1, 0), np.array([0.0, 1.0, 0.5], dtype=np.float32))
+
+    assert scores[1] > scores[0] > scores[2]
