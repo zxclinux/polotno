@@ -1,0 +1,28 @@
+import pandas as pd
+import pytest
+
+from app.ml.embeddings import load_embeddings
+from app.ml.taste import load_taste_vectors
+from scripts.eval_cold_start import evaluate, ndcg_at_k
+
+
+def test_ndcg_perfect_is_one() -> None:
+    assert ndcg_at_k([5, 4, 3, 2, 1], 5) == pytest.approx(1)
+
+
+def test_ndcg_reversed_is_lower() -> None:
+    assert ndcg_at_k([1, 2, 3, 4, 5], 5) < ndcg_at_k([5, 1, 2, 3, 4], 5) < 1
+
+
+def test_evaluate_returns_three_rows() -> None:
+    responses = pd.read_csv("data/survey/responses.csv")
+
+    table = evaluate(responses, load_taste_vectors(), load_embeddings())
+
+    assert list(table.index) == [
+        "Профіль з опитувальника",
+        "Популярність (leave-one-out)",
+        "Випадково (1000 перестановок)",
+    ]
+    assert list(table.columns) == ["Spearman", "NDCG@5"]
+    assert table.notna().all().all()
