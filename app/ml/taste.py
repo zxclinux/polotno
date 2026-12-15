@@ -5,6 +5,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 BASE_WEIGHT = 0.6
+TRUST_LIKES_AFTER = 5
 DISLIKE_WEIGHT = 0.3
 
 TASTE_VECTORS_PATH = Path(__file__).resolve().parents[1] / "data" / "taste_vectors.npz"
@@ -33,14 +34,19 @@ def base_vector(answers: Sequence[str], vectors: Mapping[str, Vector]) -> Vector
     return _normalized(np.mean(steps, axis=0).astype(np.float32))
 
 
+def base_weight(likes: int) -> float:
+    return BASE_WEIGHT * TRUST_LIKES_AFTER / (TRUST_LIKES_AFTER + likes)
+
+
 def taste_vector(base: Vector | None, liked: Vector, disliked: Vector) -> Vector | None:
     if base is None and not len(liked):
         return None
+    weight = base_weight(len(liked)) if base is not None else 0.0
     parts = []
     if base is not None:
-        parts.append(BASE_WEIGHT * base)
+        parts.append(weight * base)
     if len(liked):
-        parts.append((1 - BASE_WEIGHT if base is not None else 1.0) * liked.mean(axis=0))
+        parts.append((1 - weight) * liked.mean(axis=0))
     if len(disliked):
         parts.append(-DISLIKE_WEIGHT * disliked.mean(axis=0))
     return _normalized(np.sum(parts, axis=0).astype(np.float32))

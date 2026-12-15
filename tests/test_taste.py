@@ -62,3 +62,13 @@ def test_profile_and_dislike_follow_spec_weights() -> None:
 
     expected = 0.6 * base - 0.3 * disliked
     np.testing.assert_allclose(result, expected / np.linalg.norm(expected), atol=1e-6)
+
+
+def test_base_weight_decays_with_likes() -> None:
+    base, liked = unit(1, 0), unit(0, 1)
+
+    one = taste_vector(base, rows(liked), EMPTY)
+    five = taste_vector(base, rows(*[liked] * 5), EMPTY)
+
+    np.testing.assert_allclose(one, unit(0.5, 0.5), atol=1e-6)
+    np.testing.assert_allclose(five, unit(0.3, 0.7), atol=1e-6)
