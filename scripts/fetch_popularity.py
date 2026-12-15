@@ -33,15 +33,21 @@ def last_twelve_months(today: date) -> tuple[str, str]:
     return start.strftime("%Y%m%d"), (this_month - timedelta(days=1)).strftime("%Y%m%d")
 
 
-def get(client: httpx.Client, url: str, params: dict[str, str] | None = None) -> httpx.Response:
+def get(
+    client: httpx.Client, url: str, params: dict[str, str] | None = None
+) -> httpx.Response | None:
     for attempt in range(RETRIES + 1):
         time.sleep(DELAY)
-        response = client.get(url, params=params)
+        try:
+            response = client.get(url, params=params)
+        except httpx.TransportError:
+            time.sleep(5 * (attempt + 1))
+            continue
         retryable = response.status_code == 429 or response.status_code >= 500
-        if not retryable or attempt == RETRIES:
+        if not retryable:
             return response
         time.sleep(float(response.headers.get("retry-after", 5 * (attempt + 1))))
-    return response
+    return None
 
 
 def sitelinks(client: httpx.Client, qids: list[str]) -> dict[str, dict[str, str]]:
@@ -54,22 +60,24 @@ def sitelinks(client: httpx.Client, qids: list[str]) -> dict[str, dict[str, str]
             "sitefilter": "|".join(f"{p}wiki" for p in PROJECTS),
             "format": "json",
         }
-        entities = get(client, WIKIDATA_API, params).json()["entities"]
+        response = get(client, WIKIDATA_API, params)
+        entities = response.json().get("entities", {}) if response is not None else {}
         for qid, entity in entities.items():
             links = entity.get("sitelinks", {})
             titles[qid] = {p: links[f"{p}wiki"]["title"] for p in PROJECTS if f"{p}wiki" in links}
     return titles
 
 
-def views(client: httpx.Client, project: str, title: str, period: tuple[str, str]) -> int:
+def views(client: httpx.Client, project: str, title: str, period: tuple[str, str]) -> int | None:
     article = quote(title.replace(" ", "_"), safe="")
     url = (
         f"{PAGEVIEWS}/{project}.wikipedia/all-access/user/{article}/monthly/{period[0]}/{period[1]}"
     )
     response = get(client, url)
-    if response.status_code == 404:
+    if response is not None and response.status_code == 404:
         return 0
-    response.raise_for_status()
+    if response is None or response.status_code != 200:
+        return None
     return sum(int(item["views"]) for item in response.json()["items"])
 
 
@@ -80,10 +88,17 @@ def build() -> None:
     qids = sorted(artists["wikidata_qid"].dropna().unique().tolist())
     with httpx.Client(headers=HEADERS, timeout=30) as client:
         titles = sitelinks(client, qids)
-        counts = {
-            qid: sum(views(client, project, title, period) for project, title in links.items())
+        fetched = {
+            (qid, title): views(client, project, title, period)
             for qid, links in titles.items()
+            for project, title in links.items()
         }
+    counts: dict[str, int] = {}
+    for (qid, _), count in fetched.items():
+        counts[qid] = counts.get(qid, 0) + (count or 0)
+    failed = [title for (_, title), count in fetched.items() if count is None]
+    if failed:
+        print(f"No pageviews for {len(failed)} articles (counted as 0): {failed}")
     artists["pageviews"] = artists["wikidata_qid"].map(counts).fillna(0).astype(int)
     artists[["id", "name", "wikidata_qid", "pageviews"]].to_csv(
         RAW / "artist_pageviews.csv", index=False

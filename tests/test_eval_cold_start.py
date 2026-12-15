@@ -18,7 +18,8 @@ def test_ndcg_reversed_is_lower() -> None:
 def test_evaluate_returns_five_rows() -> None:
     responses = pd.read_csv("data/survey/responses.csv")
 
-    table = evaluate(responses, load_taste_vectors(), load_embeddings(), load_popularity())
+    embeddings = load_embeddings()
+    table = evaluate(responses, load_taste_vectors(), embeddings, load_popularity(embeddings.ids))
 
     assert list(table.index) == [
         "Профіль з опитувальника",

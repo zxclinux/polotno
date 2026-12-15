@@ -26,7 +26,7 @@ from app.ml.taste import load_taste_vectors
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.embeddings = load_embeddings()
     app.state.taste_vectors = load_taste_vectors()
-    app.state.popularity = load_popularity()
+    app.state.popularity = load_popularity(app.state.embeddings.ids)
     yield
     await engine.dispose()
 

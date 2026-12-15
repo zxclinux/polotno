@@ -5,6 +5,8 @@ from pathlib import Path
 import numpy as np
 from numpy.typing import NDArray
 
+from app.ml.exceptions import PopularityMismatchError
+
 PRIOR_STRENGTH = 10
 
 POPULARITY_PATH = Path(__file__).resolve().parents[1] / "data" / "popularity.npz"
@@ -16,9 +18,12 @@ class Popularity:
     prior: NDArray[np.float32]
 
 
-def load_popularity() -> Popularity:
+def load_popularity(catalog_ids: NDArray[np.int64]) -> Popularity:
     with np.load(POPULARITY_PATH) as data:
-        return Popularity(ids=data["ids"], prior=data["prior"])
+        popularity = Popularity(ids=data["ids"], prior=data["prior"])
+    if not np.array_equal(popularity.ids, catalog_ids):
+        raise PopularityMismatchError("rerun scripts.fetch_popularity after build_embeddings")
+    return popularity
 
 
 def normalize_views(views: Sequence[float]) -> NDArray[np.float32]:

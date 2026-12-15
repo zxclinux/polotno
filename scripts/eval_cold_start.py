@@ -78,5 +78,6 @@ def evaluate(
 
 if __name__ == "__main__":
     responses = pd.read_csv("data/survey/responses.csv")
-    table = evaluate(responses, load_taste_vectors(), load_embeddings(), load_popularity())
+    embeddings = load_embeddings()
+    table = evaluate(responses, load_taste_vectors(), embeddings, load_popularity(embeddings.ids))
     print(table.to_string())
