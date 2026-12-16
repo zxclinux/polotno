@@ -225,3 +225,33 @@ async def test_ready_quiz_question_with_missing_artwork_is_skipped(
     quiz = Quiz(user_id=None, title="t", request="r", level="beginner", questions=questions)
 
     assert [q.get("artwork_id") for q in await playable(session, quiz)] == [present.id]
+
+
+async def test_unknown_entity_keys_from_the_model_are_ignored(
+    session: AsyncSession, agent_conn: AsyncConnection, catalog: Catalog
+) -> None:
+    user_id = await member(session)
+    ids = [w.id for w in catalog.works]
+    model = scripted(
+        (
+            "pick_works",
+            {
+                "entities": [f"era:1900{chr(0x2013)}1949", "artist:abc", "style:Nope", "x"],
+                "level": "beginner",
+                "count": 5,
+            },
+        ),
+        (
+            "QuizPlan",
+            {
+                "title": "Т",
+                "level": "intermediate",
+                "count": 5,
+                "items": [{"kind": "author", "artwork_id": i} for i in ids],
+            },
+        ),
+    )
+
+    quiz = await generate(session, context(agent_conn, catalog), model, user_id, "тест")
+
+    assert len(quiz.questions) == 5

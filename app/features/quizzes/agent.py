@@ -8,6 +8,7 @@ from langchain_core.tools import BaseTool, tool
 from langchain_openai import ChatOpenAI
 
 from app.core.config import get_settings
+from app.features.artworks.labels import ERAS, GENRE_LABELS, STYLE_LABELS
 from app.features.quizzes import tools
 from app.features.quizzes.exceptions import GeneratorUnavailableError
 from app.features.quizzes.questions import Level
@@ -36,11 +37,22 @@ def default_model() -> BaseChatModel:
     return ChatOpenAI(model=MODEL, api_key=settings.openai_api_key, timeout=60, max_retries=1)
 
 
+def _known(kind: EntityKind, key: str) -> bool:
+    if kind == "artist":
+        return key.isdigit()
+    if kind == "style":
+        return key in STYLE_LABELS
+    if kind == "genre":
+        return key in GENRE_LABELS
+    return key in ERAS
+
+
 def _entities(keys: list[str]) -> list[Entity]:
+    """Entities named by the model; keys the catalog doesn't know are dropped."""
     entities = []
     for key in keys:
         name, _, value = key.partition(":")
-        entities += [Entity(kind, value, "") for kind in KINDS if kind == name and value]
+        entities += [Entity(k, value, "") for k in KINDS if k == name and _known(k, value)]
     return entities
 
 
