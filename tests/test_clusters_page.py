@@ -229,3 +229,14 @@ async def test_sections_are_divided_by_the_star_ornament(client: AsyncClient, sp
     page = (await client.get("/clusters")).text
 
     assert 'class="orn"' in page
+
+
+async def test_map_has_a_reset_zoom_button(client: AsyncClient, space: Space) -> None:
+    await join(client)
+
+    page = (await client.get("/clusters")).text
+
+    button = re.search(r"<button[^>]*data-zoom-reset[^>]*>", page)
+    assert button is not None
+    assert "hidden" in button.group(0)
+    assert 'aria-label="Повернути початковий масштаб"' in button.group(0)

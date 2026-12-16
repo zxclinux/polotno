@@ -48,6 +48,7 @@
     <div class="cl-map-wrap">
       <canvas class="cl-map" role="img" aria-label="Карта творів, забарвлених за кластерами. Обери кластер у легенді, щоб побачити його твори."></canvas>
       <div class="cl-tip" hidden><img alt=""><span></span></div>
+      <button type="button" class="cl-reset" data-zoom-reset hidden aria-label="Повернути початковий масштаб" title="Повернути початковий масштаб"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9V4.5M9 9H4.5M9 9 3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5 5.25 5.25"/></svg></button>
     </div>
     <ul class="cl-legend" aria-label="Кластери">
       {% for info in legend %}

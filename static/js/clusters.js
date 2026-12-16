@@ -5,6 +5,7 @@ const root = document.querySelector(".cl");
 const canvas = root.querySelector(".cl-map");
 const tip = root.querySelector(".cl-tip");
 const legend = root.querySelector(".cl-legend");
+const reset = root.querySelector("[data-zoom-reset]");
 const context = canvas.getContext("2d");
 const styles = getComputedStyle(document.documentElement);
 const palette = Array.from({ length: 16 }, (_, i) => styles.getPropertyValue(`--c${i + 1}`).trim());
@@ -12,6 +13,7 @@ const noiseColour = styles.getPropertyValue("--muted-2").trim();
 const RADIUS = 1.6;
 const HIT = 6;
 const CELL = 16;
+const MAX_ZOOM = 16;
 
 const state = {
   algo: root.dataset.algo,
@@ -24,6 +26,7 @@ let buckets = new Map();
 let hovered = null;
 let request = 0;
 let observe = null;
+const view = { scale: 1, x: 0, y: 0 };
 
 const query = (extra = {}) => {
   const params = new URLSearchParams({ algo: state.algo, k: state.k, ...extra });
@@ -48,7 +51,9 @@ function size() {
 
 function position(i) {
   const pad = 12;
-  return [pad + points.x[i] * (canvas.clientWidth - 2 * pad), pad + points.y[i] * (canvas.clientHeight - 2 * pad)];
+  const x = pad + points.x[i] * (canvas.clientWidth - 2 * pad);
+  const y = pad + points.y[i] * (canvas.clientHeight - 2 * pad);
+  return [view.x + x * view.scale, view.y + y * view.scale];
 }
 
 function draw() {
@@ -64,11 +69,13 @@ function draw() {
     for (const i of members) {
       const label = labels[points.row[i]];
       const [x, y] = position(i);
+      if (x < -4 || y < -4 || x > canvas.clientWidth + 4 || y > canvas.clientHeight + 4) continue;
       const dimmed = state.cluster !== null && label !== state.cluster;
       context.globalAlpha = label < 0 ? (dimmed ? 0.12 : 0.35) : dimmed ? 0.15 : 0.9;
       context.fillStyle = label < 0 ? noiseColour : palette[label % palette.length];
       context.beginPath();
-      context.arc(x, y, layer && state.cluster !== null ? RADIUS + 0.6 : RADIUS, 0, Math.PI * 2);
+      const radius = (layer && state.cluster !== null ? RADIUS + 0.6 : RADIUS) * Math.min(1 + (view.scale - 1) * 0.15, 3);
+      context.arc(x, y, radius, 0, Math.PI * 2);
       context.fill();
       const key = `${Math.floor(x / CELL)}:${Math.floor(y / CELL)}`;
       if (!buckets.has(key)) buckets.set(key, []);
@@ -219,25 +226,86 @@ root.addEventListener("click", (event) => {
   }
 });
 
-canvas.addEventListener("mousemove", (event) => {
+function local(event) {
   const box = canvas.getBoundingClientRect();
-  const x = event.clientX - box.left;
-  const y = event.clientY - box.top;
+  return [event.clientX - box.left, event.clientY - box.top];
+}
+
+function setView(scale, x, y) {
+  view.scale = Math.min(Math.max(scale, 1), MAX_ZOOM);
+  const minX = canvas.clientWidth * (1 - view.scale);
+  const minY = canvas.clientHeight * (1 - view.scale);
+  view.x = Math.min(Math.max(x, minX), 0);
+  view.y = Math.min(Math.max(y, minY), 0);
+  const zoomed = view.scale > 1;
+  canvas.classList.toggle("zoomed", zoomed);
+  reset.hidden = !zoomed;
+  tip.hidden = true;
+  draw();
+}
+
+function zoomAt(x, y, factor) {
+  const scale = Math.min(Math.max(view.scale * factor, 1), MAX_ZOOM);
+  const k = scale / view.scale;
+  setView(scale, x - (x - view.x) * k, y - (y - view.y) * k);
+}
+
+const pointers = new Map();
+let gesture = null;
+
+canvas.addEventListener(
+  "wheel",
+  (event) => {
+    event.preventDefault();
+    zoomAt(...local(event), Math.exp(-event.deltaY * 0.0015));
+  },
+  { passive: false },
+);
+
+canvas.addEventListener("pointerdown", (event) => {
+  canvas.setPointerCapture(event.pointerId);
+  pointers.set(event.pointerId, local(event));
+  gesture = { moved: false, start: local(event) };
+});
+
+canvas.addEventListener("pointermove", (event) => {
+  const [x, y] = local(event);
+  if (pointers.size === 2 && pointers.has(event.pointerId)) {
+    const [a, b] = [...pointers.values()];
+    pointers.set(event.pointerId, [x, y]);
+    const [c, d] = [...pointers.values()];
+    const before = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const after = Math.hypot(c[0] - d[0], c[1] - d[1]);
+    gesture.moved = true;
+    if (before > 0) zoomAt((c[0] + d[0]) / 2, (c[1] + d[1]) / 2, after / before);
+    return;
+  }
+  if (pointers.has(event.pointerId)) {
+    const [px, py] = pointers.get(event.pointerId);
+    pointers.set(event.pointerId, [x, y]);
+    if (Math.hypot(x - gesture.start[0], y - gesture.start[1]) > 4) gesture.moved = true;
+    if (view.scale > 1) setView(view.scale, view.x + x - px, view.y + y - py);
+    return;
+  }
   hovered = nearest(x, y);
-  canvas.style.cursor = hovered === null ? "default" : "pointer";
+  canvas.style.cursor = hovered === null ? "" : "pointer";
   if (hovered === null) tip.hidden = true;
   else showTip(hovered, x, y);
 });
-canvas.addEventListener("mouseleave", () => {
+
+canvas.addEventListener("pointerup", (event) => {
+  const tapped = pointers.size === 1 && gesture && !gesture.moved;
+  pointers.delete(event.pointerId);
+  if (!tapped) return;
+  const target = nearest(...local(event));
+  if (target !== null) location.assign(`/artworks/${points.ids[target]}`);
+  else select(null);
+});
+canvas.addEventListener("pointercancel", (event) => pointers.delete(event.pointerId));
+canvas.addEventListener("pointerleave", () => {
   tip.hidden = true;
 });
-canvas.addEventListener("click", () => {
-  if (hovered !== null) {
-    location.assign(`/artworks/${points.ids[hovered]}`);
-    return;
-  }
-  select(null);
-});
+reset.addEventListener("click", () => setView(1, 0, 0));
 
 new ResizeObserver(() => {
   size();
