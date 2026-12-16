@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession, create_async_engine
 
 from app.core.config import ENV_FILE
 
@@ -17,6 +17,7 @@ class DatabaseUnderTest(BaseSettings):
     model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
 
     test_database_url: SecretStr
+    test_agent_database_url: SecretStr
 
 
 def pytest_configure() -> None:
@@ -53,3 +54,14 @@ async def session(migrated: None) -> AsyncIterator[AsyncSession]:
     async with SessionFactory() as session:
         yield session
         await session.rollback()
+
+
+@pytest.fixture
+async def agent_conn(migrated: None) -> AsyncIterator[AsyncConnection]:
+    from app.core.db import asyncpg_url
+
+    url = DatabaseUnderTest().test_agent_database_url.get_secret_value()
+    engine = create_async_engine(asyncpg_url(url))
+    async with engine.connect() as connection:
+        yield connection
+    await engine.dispose()

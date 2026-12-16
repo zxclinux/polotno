@@ -24,7 +24,7 @@ class Fact:
     era: str | None
 
 
-def _answer(kind: QuestionType, fact: Fact) -> str | None:
+def answer(kind: QuestionType, fact: Fact) -> str | None:
     if kind == "author":
         return fact.artist
     if kind == "style":
@@ -37,7 +37,7 @@ def _answer(kind: QuestionType, fact: Fact) -> str | None:
 def _option(kind: QuestionType, fact: Fact) -> dict[str, Any]:
     if kind == "work_by_artist":
         return {"label": fact.title, "artwork_id": fact.artwork_id, "image_n": fact.image_n}
-    return {"label": _answer(kind, fact)}
+    return {"label": answer(kind, fact)}
 
 
 def build_question(kind: QuestionType, target: Fact, distractors: list[Fact]) -> Question | None:
@@ -66,7 +66,7 @@ def validate(question: Question, target: Fact) -> bool:
         len(options) == OPTIONS
         and all(labels)
         and len(set(labels)) == OPTIONS
-        and correct["label"] == _answer(kind, target)
+        and correct["label"] == answer(kind, target)
         and (
             all(option["image_n"] is not None for option in options)
             if shows_works
