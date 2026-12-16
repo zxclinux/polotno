@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "artworks/_card.html" import card %}
+{% from "ornament.html" import ornament %}
 {% block title %}{{ work.title }} · Polotno{% endblock %}
 {% set artist = work.artist %}
 {% set bio_title = "Біографія автора" if artist.is_person else "Про автора" %}
@@ -75,6 +76,7 @@
 </section>
 
 {% if similar %}
+{{ ornament() }}
 <section class="sec wrap" aria-labelledby="similar-title">
   <div class="sec-head">
     <h2 class="h-sec" id="similar-title">Схожі твори</h2>

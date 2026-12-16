@@ -17,8 +17,8 @@ async function react(button) {
   }
 }
 
-export function bindReactions() {
-  for (const button of document.querySelectorAll("button[data-artwork-id]")) {
+export function bindReactions(root = document) {
+  for (const button of root.querySelectorAll("button[data-artwork-id]")) {
     button.hidden = false;
     button.addEventListener("click", () => react(button));
   }

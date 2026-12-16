@@ -9,5 +9,9 @@ export function masonry(grid) {
   const observer = new ResizeObserver((entries) => {
     for (const entry of entries) place(entry.target);
   });
-  for (const item of grid.children) observer.observe(item);
+  const observe = (items) => {
+    for (const item of items) observer.observe(item);
+  };
+  observe(grid.children);
+  return observe;
 }

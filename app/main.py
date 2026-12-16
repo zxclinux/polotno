@@ -3,20 +3,23 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, status
 from fastapi.exception_handlers import http_exception_handler
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse, Response
-from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.db import engine
+from app.core.static import RevalidatedStaticFiles
 from app.core.templates import ROOT, templates
 from app.features.artworks.router import router as artworks_router
 from app.features.auth.cookies import clear_session_cookies
 from app.features.auth.exceptions import NotAuthenticatedError, OnboardingRequiredError
 from app.features.auth.middleware import SessionMiddleware
 from app.features.auth.router import router as auth_router
+from app.features.clusters.router import router as clusters_router
 from app.features.health.router import router as health_router
 from app.features.onboarding.router import router as onboarding_router
 from app.features.pages.router import router as pages_router
+from app.ml.clusters import load_clusters
 from app.ml.embeddings import load_embeddings
 from app.ml.popularity import load_popularity
 from app.ml.taste import load_taste_vectors
@@ -27,6 +30,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.embeddings = load_embeddings()
     app.state.taste_vectors = load_taste_vectors()
     app.state.popularity = load_popularity(app.state.embeddings.ids)
+    app.state.clusters = load_clusters(app.state.embeddings.ids)
+    app.state.cluster_map = None
     yield
     await engine.dispose()
 
@@ -59,15 +64,17 @@ async def not_found_page(request: Request, error: Exception) -> Response:
 def create_app() -> FastAPI:
     app = FastAPI(title="Polotno", lifespan=lifespan)
     app.add_middleware(SessionMiddleware)
+    app.add_middleware(GZipMiddleware, minimum_size=1000)
     app.add_exception_handler(NotAuthenticatedError, to_login)
     app.add_exception_handler(OnboardingRequiredError, to_onboarding)
     app.add_exception_handler(StarletteHTTPException, not_found_page)
-    app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
+    app.mount("/static", RevalidatedStaticFiles(directory=ROOT / "static"), name="static")
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(onboarding_router)
     app.include_router(pages_router)
     app.include_router(artworks_router)
+    app.include_router(clusters_router)
     return app
 
 

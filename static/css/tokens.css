@@ -26,6 +26,8 @@
   /* categorical (cluster viz) — earthy, tuned to cream */
   --c1:#962720; --c2:#c58a1e; --c3:#6f7a42; --c4:#3f6b6e;
   --c5:#8a5a86; --c6:#b5612f; --c7:#4a6a8f; --c8:#7c7366;
+  --c9:#2f5d4e; --c10:#d1a24a; --c11:#7a3e5c; --c12:#5f8a6a;
+  --c13:#9c6b3c; --c14:#35506e; --c15:#c27b6b; --c16:#556b2f;
 
   /* depth: three steps, short and warm (no glow) */
   --shadow-sm:0 2px 6px -2px rgba(23,20,15,.18);

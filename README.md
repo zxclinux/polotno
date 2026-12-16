@@ -31,6 +31,7 @@ uv run python -m scripts.enrich_artists    # Wikidata + укрвікі → artis
 uv run python -m scripts.seed_artworks     # artists + artworks у БД (upsert, реакції не чіпає)
 uv run python -m scripts.build_embeddings  # app/data/embeddings.npz (центровані)
 uv run python -m scripts.fetch_popularity  # перегляди Вікіпедії → app/data/popularity.npz (~5 хв)
+uv run python -m scripts.build_clusters    # t-SNE-карта + 46 кластеризацій → app/data/clusters.npz (~10 хв)
 uv run python -m scripts.upload_images     # WebP у bucket `artworks`
 uv run python -m scripts.anonymize_survey  # опитування → data/survey/responses.csv (без імен/email)
 
