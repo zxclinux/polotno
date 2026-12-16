@@ -1,3 +1,4 @@
+import re
 from typing import Literal
 
 from pydantic import BaseModel, field_validator
@@ -10,7 +11,7 @@ DEFAULT_K = 8
 
 def _integer(value: object) -> int | None:
     text = str(value).strip()
-    return int(text) if text.lstrip("-").isdigit() else None
+    return int(text) if re.fullmatch(r"-?[0-9]+", text) else None
 
 
 class ClusterQuery(BaseModel):

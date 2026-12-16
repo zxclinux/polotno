@@ -198,3 +198,13 @@ async def test_clusters_requires_onboarding(client: AsyncClient, space: Space) -
     response = await client.get("/clusters")
 
     assert response.headers["location"] == "/onboarding"
+
+
+async def test_odd_numbers_fall_back(client: AsyncClient, space: Space) -> None:
+    await join(client)
+
+    for value in ("--1", "²", "1.5"):
+        response = await client.get(
+            "/clusters", params={"k": value, "cluster": value, "page": value}
+        )
+        assert response.status_code == 200

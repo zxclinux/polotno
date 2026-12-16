@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, status
 from fastapi.exception_handlers import http_exception_handler
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -63,6 +64,7 @@ async def not_found_page(request: Request, error: Exception) -> Response:
 def create_app() -> FastAPI:
     app = FastAPI(title="Polotno", lifespan=lifespan)
     app.add_middleware(SessionMiddleware)
+    app.add_middleware(GZipMiddleware, minimum_size=1000)
     app.add_exception_handler(NotAuthenticatedError, to_login)
     app.add_exception_handler(OnboardingRequiredError, to_onboarding)
     app.add_exception_handler(StarletteHTTPException, not_found_page)

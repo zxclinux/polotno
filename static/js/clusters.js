@@ -22,6 +22,8 @@ let points = null;
 let labels = [];
 let buckets = new Map();
 let hovered = null;
+let request = 0;
+let observe = null;
 
 const query = (extra = {}) => {
   const params = new URLSearchParams({ algo: state.algo, k: state.k, ...extra });
@@ -114,9 +116,11 @@ function markLegend() {
 }
 
 async function loadWorks(url, append) {
+  const ticket = append ? request : ++request;
   const response = await fetch(url);
-  if (!response.ok) return;
+  if (!response.ok || ticket !== request) return;
   const html = await response.text();
+  if (ticket !== request) return;
   let hall = root.querySelector(".hall");
   if (!append) {
     hall?.remove();
@@ -138,15 +142,17 @@ async function loadWorks(url, append) {
     grid.className = "grid";
     hall.append(head, grid);
     root.append(hall);
+    observe = masonry(grid);
   }
   const grid = hall.querySelector(".grid");
   grid.querySelector("[data-more]")?.remove();
   const fragment = document.createElement("template");
   fragment.innerHTML = html;
   const added = fragment.content;
+  bindReactions(added);
+  const fresh = [...added.children];
   grid.append(added);
-  masonry(grid);
-  bindReactions(grid);
+  observe(fresh);
   if (!append) hall.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 
@@ -155,16 +161,25 @@ function select(cluster) {
   history.replaceState(null, "", pageUrl());
   markLegend();
   draw();
-  if (cluster === null) root.querySelector(".hall")?.remove();
-  else loadWorks(`/clusters/works?${query()}`, false);
+  if (cluster === null) {
+    request += 1;
+    root.querySelector(".hall")?.remove();
+  } else loadWorks(`/clusters/works?${query()}`, false);
 }
 
-async function configure(href) {
+async function configure(href, focus) {
+  const ticket = ++request;
   const url = new URL(href, location.href);
-  const [page, body] = await Promise.all([
-    fetch(url).then((response) => response.text()),
-    fetch(`/api/clusters/labels?${url.searchParams}`).then((response) => response.json()),
+  const [pageResponse, labelsResponse] = await Promise.all([
+    fetch(url),
+    fetch(`/api/clusters/labels?${url.searchParams}`),
   ]);
+  if (!pageResponse.ok || !labelsResponse.ok || pageResponse.redirected) {
+    location.assign(href);
+    return;
+  }
+  const [page, body] = await Promise.all([pageResponse.text(), labelsResponse.json()]);
+  if (ticket !== request) return;
   const fresh = new DOMParser().parseFromString(page, "text/html").querySelector(".cl");
   state.algo = fresh.dataset.algo;
   state.k = Number(fresh.dataset.k);
@@ -175,12 +190,15 @@ async function configure(href) {
   root.querySelector(".hall")?.remove();
   history.replaceState(null, "", pageUrl());
   draw();
+  (root.querySelector(focus) ?? root.querySelector('.cl-algo[aria-current="true"]')).focus();
 }
 
 root.addEventListener("click", (event) => {
-  const more = event.target.closest("[data-more]");
+  const more = event.target.closest(".hall-more");
   if (more) {
     event.preventDefault();
+    if (more.getAttribute("aria-disabled") === "true") return;
+    more.setAttribute("aria-disabled", "true");
     loadWorks(more.href.replace("/clusters?", "/clusters/works?"), true);
     return;
   }
@@ -194,7 +212,10 @@ root.addEventListener("click", (event) => {
   const control = event.target.closest("a.cl-algo, a.cl-step");
   if (control) {
     event.preventDefault();
-    configure(control.href);
+    const focus = control.classList.contains("cl-algo")
+      ? '.cl-algo[aria-current="true"]'
+      : `a.cl-step[aria-label="${control.getAttribute("aria-label")}"]`;
+    configure(control.href, focus);
   }
 });
 
@@ -225,7 +246,7 @@ new ResizeObserver(() => {
 
 const hall = root.querySelector(".hall .grid");
 if (hall) {
-  masonry(hall);
+  observe = masonry(hall);
   bindReactions(hall);
 }
 

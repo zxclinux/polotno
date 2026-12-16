@@ -26,3 +26,9 @@ async def test_tokens_have_sixteen_cluster_colours(client: AsyncClient) -> None:
     response = await client.get("/static/css/tokens.css")
 
     assert all(f"--c{n}:" in response.text for n in range(1, 17))
+
+
+async def test_responses_are_gzipped(client: AsyncClient) -> None:
+    response = await client.get("/static/css/app.css", headers={"Accept-Encoding": "gzip"})
+
+    assert response.headers["content-encoding"] == "gzip"
