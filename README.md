@@ -32,6 +32,12 @@ uv run python -m scripts.seed_artworks     # artists + artworks у БД (upsert,
 uv run python -m scripts.build_embeddings  # app/data/embeddings.npz (центровані)
 uv run python -m scripts.fetch_popularity  # перегляди Вікіпедії → app/data/popularity.npz (~5 хв)
 uv run python -m scripts.build_clusters    # t-SNE-карта + 46 кластеризацій → app/data/clusters.npz (~10 хв)
+
+# Тести (T6): роль агента лише з SELECT на artists/artworks; URL пишеться в .env.local
+uv run python -m scripts.agent_role TEST_DATABASE_URL TEST_AGENT_DATABASE_URL   # тестова гілка
+uv run python -m scripts.agent_role DATABASE_URL_UNPOOLED AGENT_DATABASE_URL     # продакшн
+uv run python -m scripts.seed_quizzes   # три готові тести (потрібні OPENAI_API_KEY, AGENT_DATABASE_URL)
+uv run python -m scripts.eval_quizzes   # Г2: агент проти шаблонного генератора
 uv run python -m scripts.upload_images     # WebP у bucket `artworks`
 uv run python -m scripts.anonymize_survey  # опитування → data/survey/responses.csv (без імен/email)
 

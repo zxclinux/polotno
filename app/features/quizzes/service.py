@@ -36,7 +36,7 @@ async def check_limit(session: AsyncSession, user_id: int) -> None:
         raise GenerationLimitError
 
 
-async def _questions(ctx: ToolContext, plan: QuizPlan) -> list[Question]:
+async def build_questions(ctx: ToolContext, plan: QuizPlan) -> list[Question]:
     facts = await facts_for(ctx.conn, [item.artwork_id for item in plan.items])
     questions: list[Question] = []
     used: set[int] = set()
@@ -75,7 +75,7 @@ async def generate(
             raise GeneratorUnavailableError from error
         if not plan.items:
             raise TopicNotFoundError
-        questions = await _questions(ctx, plan)
+        questions = await build_questions(ctx, plan)
         if len(questions) * 2 < plan.count:
             raise NotEnoughQuestionsError
         quiz = Quiz(
