@@ -7,9 +7,10 @@ from sqlalchemy.engine import Connection
 from app.core.db import Base, engine
 from app.features.artworks import models as artworks_models
 from app.features.auth import models as auth_models
+from app.features.quizzes import models as quizzes_models
 
 # Importing a model module registers its tables on Base.metadata; add each feature's here.
-MODEL_MODULES = (artworks_models, auth_models)
+MODEL_MODULES = (artworks_models, auth_models, quizzes_models)
 
 if context.config.config_file_name is not None:
     fileConfig(context.config.config_file_name, disable_existing_loggers=False)

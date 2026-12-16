@@ -72,14 +72,15 @@
 
 ## T6 — Тести й агент-генератор
 **Мета:** готові тести + генерація за природномовним запитом.
-- `services/agent.py` і `services/tests.py`: LLM через зовнішній API, інструменти (сутності,
-  складність, дистрактори), readonly-БД. `tests.py` роутер + `tests.html` + `static/js/tests.js`.
+- `app/features/quizzes/`: LangChain-агент (`agent.py`) з інструментами пошуку сутностей і добору творів
+  (`tools.py`) повертає план; питання й дистрактори складає код з фактів БД (`questions.py`), LLM фактів
+  не пише. Сторінки `/tests`, `/tests/{id}`, `static/js/quiz.js`.
 - LLM: OpenAI API (`OPENAI_API_KEY`).
-- Таблиці `tests(id, user_id, topic, level, questions_json, created_at)` і
-  `test_results(id, test_id, user_id, answers_json, score, completed_at)` у `models/test.py`.
-- Readonly агента: окрема роль у Neon лише з `SELECT` на потрібні таблиці; агент ходить окремим
-  з'єднанням під нею (`AGENT_DATABASE_URL`).
-- Інтерактивне проходження з перевіркою й підсумком.
+- Таблиці `quizzes`, `quiz_results`, `quiz_generations` (ліміт 10 генерацій на добу).
+- Readonly агента: роль `polotno_agent` лише з `SELECT` на `artists`, `artworks`
+  (`scripts/agent_role.py`), окреме з'єднання `AGENT_DATABASE_URL`; без нього генерація вимкнена.
+- Інтерактивне проходження з перевіркою й підсумком; готові тести — `scripts/seed_quizzes.py`;
+  оцінка Г2 — `scripts/eval_quizzes.py`.
 **Готово коли:** запит «тест рівня X на тему Y» дає валідний тест; готові приклади проходяться.
 
 ## T7 — Чат з агентом-куратором

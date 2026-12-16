@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "quizzes/_levels.html" import level_labels, level_colours %}
+{% from "ornament.html" import ornament %}
+{% block title %}Тести · Polotno{% endblock %}
+{% set problems = {
+  "empty": "Опиши тему тесту, наприклад: «тест середнього рівня про Шевченка».",
+  "too_long": "Запит задовгий: до 300 символів. Досить теми, рівня й кількості питань.",
+  "limit": "Ліміт на сьогодні вичерпано: до 10 генерацій на добу. Готові тести доступні завжди.",
+  "unavailable": "Генератор тимчасово недоступний. Спробуй пізніше або пройди готовий тест.",
+  "not_found": "Не знайшли в каталозі творів на цю тему. Спробуй художника, стиль чи епоху: «Куїнджі», «модерн», «XIX ст.».",
+  "not_enough": "Не вдалося скласти тест на цю тему. Спробуй ширшу тему або інший рівень.",
+} %}
+{% block content %}
+<section class="hero hero-compact" aria-labelledby="hero-title">
+  <div class="hero-in">
+    <p class="eyebrow">Тести</p>
+    <h1 id="hero-title">Перевір себе</h1>
+    <p class="hero-lead">Пройди готовий тест або попроси агента скласти новий: тема, рівень, кількість питань.</p>
+    <form class="hero-search quiz-ask" method="post" action="/tests" data-generate>
+      <label class="visually-hidden" for="quiz-request">Тема тесту</label>
+      <input id="quiz-request" type="text" name="request" value="{{ text }}" placeholder="Хочу тест середнього рівня про Шевченка" maxlength="300"{% if problem %} aria-invalid="true" aria-describedby="quiz-problem"{% endif %}>
+      <button class="btn btn-primary" type="submit"><span>Згенерувати</span></button>
+    </form>
+    {% if problem %}<p class="field-error quiz-problem" id="quiz-problem" role="alert">{{ problems[problem] }}</p>{% endif %}
+  </div>
+</section>
+{{ ornament() }}
+
+<section class="sec wrap" aria-labelledby="ready-title">
+  <div class="sec-head"><h2 class="h-sec" id="ready-title">Готові тести</h2></div>
+  {% if ready %}
+  <div class="qcards">
+    {% for quiz in ready %}
+    <article class="qcard" style="--stripe: var({{ level_colours[quiz.level] }})">
+      <span class="badge qlevel">{{ level_labels[quiz.level] }}</span>
+      <h3>{{ quiz.title }}</h3>
+      <p class="sec-note">{{ quiz.questions | length }} {{ plural_uk(quiz.questions | length, ("питання", "питання", "питань")) }}</p>
+      <a class="btn btn-outline" href="/tests/{{ quiz.id }}">Пройти</a>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="sec-note">Готові тести ще не додано.</p>
+  {% endif %}
+</section>
+
+{% if mine %}
+<section class="sec wrap" aria-labelledby="mine-title">
+  <div class="sec-head"><h2 class="h-sec" id="mine-title">Мої тести</h2></div>
+  <ul class="qlist">
+    {% for quiz in mine %}
+    <li><a href="/tests/{{ quiz.id }}"><span class="qlist-title">{{ quiz.title }}</span><span class="sec-note">{{ level_labels[quiz.level] }} · {{ quiz.questions | length }} {{ plural_uk(quiz.questions | length, ("питання", "питання", "питань")) }} · {{ quiz.created_at.strftime("%d.%m.%Y") }}</span></a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', path='js/quiz.js').path }}"></script>{% endblock %}

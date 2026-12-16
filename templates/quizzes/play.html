@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "quizzes/_levels.html" import level_labels, level_colours %}
+{% block title %}{{ quiz.title }} · Polotno{% endblock %}
+{% set letters = "АБВГ" %}
+{% block content %}
+<section class="sec wrap play" aria-labelledby="quiz-title">
+  <nav class="crumbs" aria-label="Навігація">
+    <a class="crumbs-back" href="/tests" aria-label="До тестів"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a.75.75 0 0 1-.75.75H4.66l2.1 1.95a.75.75 0 1 1-1.02 1.1l-3.5-3.25a.75.75 0 0 1 0-1.1l3.5-3.25a.75.75 0 1 1 1.02 1.1l-2.1 1.95h12.59A.75.75 0 0 1 18 10Z"/></svg></a>
+    <a href="/tests">Тести</a><span class="sep" aria-hidden="true">/</span><span aria-current="page">{{ quiz.title }}</span>
+  </nav>
+  <div class="play-head">
+    <h1 class="d-title" id="quiz-title">{{ quiz.title }}</h1>
+    <span class="badge qlevel">{{ level_labels[quiz.level] }}</span>
+  </div>
+
+  {% if result %}
+  <div class="summary" role="status">
+    <p class="summary-score">{{ result.score }} з {{ questions | length }}</p>
+    <ol class="summary-list">
+      {% for q in questions %}
+      {% set right = q.options[q.correct] %}
+      <li class="{{ 'ok' if result.answers[loop.index0] == q.correct else 'miss' }}">
+        <span>{{ q.prompt }}</span>
+        <a href="/artworks/{{ q.artwork_id or right.artwork_id }}">{{ right.label }}</a>
+      </li>
+      {% endfor %}
+    </ol>
+    <div class="d-actions"><a class="btn btn-primary" href="/tests/{{ quiz.id }}">Пройти ще раз</a><a class="btn btn-outline" href="/tests">До тестів</a></div>
+  </div>
+  {% else %}
+  {% if problem %}<p class="field-error" role="alert">Дай відповідь на кожне питання.</p>{% endif %}
+  <div class="play-progress" hidden><span data-progress-text>Питання 1 з {{ questions | length }}</span><div class="bar"><i data-progress-bar></i></div></div>
+  <form class="quiz" method="post" action="/tests/{{ quiz.id }}" data-quiz="{{ quiz.id }}" data-total="{{ questions | length }}">
+    {% for q in questions %}
+    {% set n = loop.index0 %}
+    <fieldset class="q" data-index="{{ n }}" data-correct="{{ q.correct }}" data-link="/artworks/{{ q.artwork_id or q.options[q.correct].artwork_id }}">
+      <legend class="q-prompt"><span class="q-num">Питання {{ loop.index }} з {{ questions | length }}</span>{{ q.prompt }}</legend>
+      <div class="q-body{{ ' q-works' if q.type == 'work_by_artist' }}">
+        {% if q.type != "work_by_artist" %}<img class="q-art" src="{{ q.image_n | image_url('full') }}" alt="Твір для питання {{ loop.index }}">{% endif %}
+        <div class="q-options">
+          {% for option in q.options %}
+          <label class="opt">
+            <input type="radio" name="answer-{{ n }}" value="{{ loop.index0 }}" required>
+            <span class="opt-mark" aria-hidden="true">{{ letters[loop.index0] }}</span>
+            {% if option.image_n %}<img src="{{ option.image_n | image_url('thumb') }}" alt="">{% endif %}
+            <span class="opt-label">{{ option.label }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      <p class="q-verdict" aria-live="polite"></p>
+    </fieldset>
+    {% endfor %}
+    <button class="btn btn-primary" type="submit" data-finish>Завершити</button>
+    <button class="btn btn-primary" type="button" data-next hidden>Далі</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}{% if not result %}<script type="module" src="{{ url_for('static', path='js/quiz.js').path }}"></script>{% endif %}{% endblock %}
