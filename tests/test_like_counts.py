@@ -76,6 +76,8 @@ async def test_card_shows_like_count_from_others(
 
     assert "hidden" not in counter(page, liked.id).split(">")[0]
     assert '<span class="n">1</span>' in counter(page, liked.id)
+    assert '<span class="visually-hidden">Подобається: </span>' in counter(page, liked.id)
+    assert "aria-label" not in counter(page, liked.id)
     assert "hidden" in counter(page, plain.id).split(">")[0]
 
 
@@ -89,7 +91,14 @@ async def test_artwork_button_shows_like_count(
 
     page = (await client.get(f"/artworks/{works[0].id}")).text
 
+    button = re.search(r'<button[^>]*data-value="like"[^>]*>.*?</button>', page, re.S)
+    assert button is not None
+    assert 'aria-describedby="like-count"' in button.group(0)
     assert re.search(
-        rf'<span class="d-count" data-likes-for="{works[0].id}">\s*·\s*<span class="n">3</span>',
+        r'<span class="d-count" data-likes-for="\d+"[^>]*aria-hidden="true"', button.group(0)
+    )
+    assert re.search(
+        rf'<span id="like-count" class="visually-hidden" data-likes-for="{works[0].id}">'
+        r'Подобається людям: <span class="n">3</span>',
         page,
     )

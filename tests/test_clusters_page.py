@@ -251,4 +251,4 @@ async def test_hall_cards_show_like_count(client: AsyncClient, space: Space) -> 
 
     counter = re.search(rf'data-likes-for="{first}"[^>]*>', hall)
     assert counter is not None and "hidden" not in counter.group(0)
-    assert 'aria-label="Подобається: 1"' in counter.group(0)
+    assert '<span class="n">1</span>' in hall

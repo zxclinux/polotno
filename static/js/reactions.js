@@ -18,7 +18,6 @@ async function react(button) {
   for (const counter of document.querySelectorAll(`[data-likes-for="${id}"]`)) {
     counter.hidden = result.likes === 0;
     counter.querySelector(".n").textContent = result.likes;
-    if (counter.hasAttribute("aria-label")) counter.setAttribute("aria-label", `Подобається: ${result.likes}`);
   }
 }
 
