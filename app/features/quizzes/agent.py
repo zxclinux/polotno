@@ -1,0 +1,77 @@
+from dataclasses import asdict
+from typing import Any
+
+from langchain.agents import create_agent
+from langchain.agents.structured_output import ToolStrategy
+from langchain_core.language_models import BaseChatModel
+from langchain_core.tools import BaseTool, tool
+from langchain_openai import ChatOpenAI
+
+from app.core.config import get_settings
+from app.features.quizzes import tools
+from app.features.quizzes.exceptions import GeneratorUnavailableError
+from app.features.quizzes.questions import Level
+from app.features.quizzes.schemas import QuizPlan
+from app.features.quizzes.tools import Entity, EntityKind, ToolContext
+
+MODEL = "gpt-4.1-mini"
+KINDS: tuple[EntityKind, ...] = ("artist", "style", "genre", "era")
+SYSTEM_PROMPT = """You build art quizzes from one museum catalog of Ukrainian art.
+The user writes in Ukrainian: a topic, maybe a level and a number of questions.
+1. Call find_entities with short queries (a surname, a style, a genre, an era like "XIX ст.").
+   Expand broad ideas (e.g. avant-garde, folk art) into several concrete style queries.
+2. Call pick_works with the entity keys you want, the level and the question count.
+3. Answer with QuizPlan: a short Ukrainian title naming the topic (no facts), the level
+   (beginner / intermediate / advanced; intermediate if unsaid), count (5-15, 8 if unsaid)
+   and items: works from pick_works with a question kind each. Mix kinds; use "era" only for
+   works that have an era; use "work_by_artist" for well-known artists.
+Use only artwork ids returned by pick_works. If nothing matches, return QuizPlan with no items.
+"""
+
+
+def default_model() -> BaseChatModel:
+    settings = get_settings()
+    if settings.openai_api_key is None or settings.agent_database_url is None:
+        raise GeneratorUnavailableError
+    return ChatOpenAI(model=MODEL, api_key=settings.openai_api_key, timeout=60, max_retries=1)
+
+
+def _entities(keys: list[str]) -> list[Entity]:
+    entities = []
+    for key in keys:
+        name, _, value = key.partition(":")
+        entities += [Entity(kind, value, "") for kind in KINDS if kind == name and value]
+    return entities
+
+
+def build_tools(ctx: ToolContext) -> list[BaseTool]:
+    @tool
+    async def find_entities(query: str) -> list[dict[str, str]]:
+        """Find catalog artists, styles, genres and eras matching a short query.
+
+        Returns items with kind, key and label; pass "kind:key" strings to pick_works.
+        """
+        return [asdict(entity) for entity in await tools.find_entities(ctx.conn, query)]
+
+    @tool
+    async def pick_works(entities: list[str], level: Level, count: int) -> list[dict[str, Any]]:
+        """Pick works with images for the given "kind:key" entities and level.
+
+        Returns artwork_id, title, artist, style and era for each candidate.
+        """
+        facts = await tools.pick_works(ctx.conn, _entities(entities), level, count, ctx.fame)
+        return [asdict(fact) for fact in facts]
+
+    return [find_entities, pick_works]
+
+
+async def plan_quiz(model: BaseChatModel, ctx: ToolContext, request: str) -> QuizPlan:
+    agent = create_agent(
+        model,
+        build_tools(ctx),
+        system_prompt=SYSTEM_PROMPT,
+        response_format=ToolStrategy(QuizPlan),
+    )
+    state = await agent.ainvoke({"messages": [{"role": "user", "content": request}]})
+    plan: QuizPlan = state["structured_response"]
+    return plan

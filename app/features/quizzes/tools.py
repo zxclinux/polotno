@@ -39,6 +39,13 @@ WORD = re.compile(r"[\w'\u02bc\u2019-]+")
 
 
 @dataclass(frozen=True)
+class ToolContext:
+    conn: AsyncConnection
+    fame: Mapping[int, float]
+    embeddings: Embeddings
+
+
+@dataclass(frozen=True)
 class Entity:
     kind: EntityKind
     key: str
@@ -211,3 +218,8 @@ async def artist_fame(conn: AsyncConnection, popularity: Popularity) -> dict[int
         if artwork_id in artist_of:
             totals.setdefault(artist_of[artwork_id], []).append(prior)
     return {artist_id: sum(values) / len(values) for artist_id, values in totals.items()}
+
+
+async def facts_for(conn: AsyncConnection, artwork_ids: Sequence[int]) -> dict[int, Fact]:
+    rows = await conn.execute(_facts_query().where(Artwork.id.in_(artwork_ids)))
+    return {fact.artwork_id: fact for fact in map(_fact, rows)}

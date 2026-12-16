@@ -14,5 +14,9 @@ class GenerationLimitError(Exception):
     """The user has used up today's generations."""
 
 
+class InvalidAnswersError(Exception):
+    """Answers do not match the quiz: wrong count or an option index out of range."""
+
+
 class QuizNotFoundError(Exception):
     """No such quiz, or it belongs to another user."""
