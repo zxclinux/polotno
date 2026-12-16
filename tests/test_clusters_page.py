@@ -130,7 +130,9 @@ async def test_hall_lists_only_its_cluster_most_typical_first(
 
     shown = hall_ids(first.text) + hall_ids(second.text)
     centre = np.mean([space.vectors[i] for i in [*space.big, space.missing]], axis=0)
-    expected = sorted(space.big, key=lambda i: float(np.linalg.norm(space.vectors[i] - centre)))
+    expected = sorted(
+        space.big, key=lambda i: (float(np.linalg.norm(space.vectors[i] - centre)), i)
+    )
     assert len(hall_ids(first.text)) == 24
     assert shown == expected
     assert "data-more" in first.text
