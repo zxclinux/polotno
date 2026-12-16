@@ -7,6 +7,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.core.config import get_settings
 from app.core.db import engine
 from app.core.static import RevalidatedStaticFiles
 from app.core.templates import ROOT, templates
@@ -19,6 +20,9 @@ from app.features.clusters.router import router as clusters_router
 from app.features.health.router import router as health_router
 from app.features.onboarding.router import router as onboarding_router
 from app.features.pages.router import router as pages_router
+from app.features.quizzes.agent import default_model
+from app.features.quizzes.router import router as quizzes_router
+from app.features.quizzes.tools import agent_engine
 from app.ml.clusters import load_clusters
 from app.ml.embeddings import load_embeddings
 from app.ml.popularity import load_popularity
@@ -32,7 +36,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.popularity = load_popularity(app.state.embeddings.ids)
     app.state.clusters = load_clusters(app.state.embeddings.ids)
     app.state.cluster_map = None
+    agent_url = get_settings().agent_database_url
+    app.state.agent_engine = agent_engine(agent_url.get_secret_value()) if agent_url else None
+    app.state.quiz_model = default_model
+    app.state.fame = None
     yield
+    if app.state.agent_engine is not None:
+        await app.state.agent_engine.dispose()
     await engine.dispose()
 
 
@@ -75,6 +85,7 @@ def create_app() -> FastAPI:
     app.include_router(pages_router)
     app.include_router(artworks_router)
     app.include_router(clusters_router)
+    app.include_router(quizzes_router)
     return app
 
 
