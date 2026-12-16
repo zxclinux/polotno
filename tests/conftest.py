@@ -1,5 +1,9 @@
 import os
+import random
+import sys
 from collections.abc import AsyncIterator
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import pytest
 from alembic import command
@@ -12,6 +16,9 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession, create_async_e
 
 from app.core.config import ENV_FILE
 
+if TYPE_CHECKING:
+    from app.features.artworks.models import Artist, Artwork
+
 
 class DatabaseUnderTest(BaseSettings):
     model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
@@ -22,6 +29,8 @@ class DatabaseUnderTest(BaseSettings):
 
 def pytest_configure() -> None:
     # Runs before test modules import `app`, so the engine is built for the Neon `test` branch.
+    if "app.core.db" in sys.modules:
+        raise RuntimeError("app.core.db was imported before tests switched to TEST_DATABASE_URL")
     test_url = DatabaseUnderTest().test_database_url.get_secret_value()
     os.environ["DATABASE_URL_UNPOOLED"] = test_url
 
@@ -65,3 +74,55 @@ async def agent_conn(migrated: None) -> AsyncIterator[AsyncConnection]:
     async with engine.connect() as connection:
         yield connection
     await engine.dispose()
+
+
+CYRILLIC = "абвгдежзиклмнопрстуф"
+
+
+def word(length: int = 7) -> str:
+    return "".join(random.choice(CYRILLIC) for _ in range(length))
+
+
+@dataclass
+class Catalog:
+    artists: list["Artist"]
+    works: list["Artwork"]
+
+
+@pytest.fixture
+async def catalog(session: AsyncSession) -> AsyncIterator[Catalog]:
+    from sqlalchemy import delete
+
+    from app.features.artworks.models import Artist, Artwork
+
+    artists = [
+        Artist(
+            name=f"Painter {word()}",
+            name_uk=f"{word().capitalize()} Ко{word()}о",
+            wikiart_slug=word(12),
+            nationality="citizen",
+        )
+        for _ in range(5)
+    ]
+    session.add_all(artists)
+    await session.flush()
+    styles = ["Romanticism", "Realism", "Impressionism", "Cubism", "Expressionism"]
+    works = [
+        Artwork(
+            id=random.randint(10**9, 2 * 10**9),
+            artist_id=artist.id,
+            title=f"Твір {word()}",
+            style=styles[n],
+            genre="landscape",
+            year=1850 + 40 * n,
+            image_n=random.randint(10**9, 2 * 10**9),
+            source="wikiart",
+        )
+        for n, artist in enumerate(artists)
+    ]
+    session.add_all(works)
+    await session.commit()
+    yield Catalog(artists, works)
+    await session.execute(delete(Artwork).where(Artwork.id.in_([w.id for w in works])))
+    await session.execute(delete(Artist).where(Artist.id.in_([a.id for a in artists])))
+    await session.commit()

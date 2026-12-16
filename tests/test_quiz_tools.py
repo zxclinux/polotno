@@ -1,63 +1,12 @@
-import random
-from collections.abc import AsyncIterator
-from dataclasses import dataclass
-
 import numpy as np
 import pytest
-from sqlalchemy import delete, text
+from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
-from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
+from sqlalchemy.ext.asyncio import AsyncConnection
 
-from app.features.artworks.models import Artist, Artwork
 from app.features.quizzes.tools import find_entities, make_distractors, pick_works
 from app.ml.embeddings import Embeddings
-
-CYRILLIC = "абвгдежзиклмнопрстуф"
-
-
-def word(length: int = 7) -> str:
-    return "".join(random.choice(CYRILLIC) for _ in range(length))
-
-
-@dataclass
-class Catalog:
-    artists: list[Artist]
-    works: list[Artwork]
-
-
-@pytest.fixture
-async def catalog(session: AsyncSession) -> AsyncIterator[Catalog]:
-    artists = [
-        Artist(
-            name=f"Painter {word()}",
-            name_uk=f"{word().capitalize()} Ко{word()}о",
-            wikiart_slug=word(12),
-            nationality="citizen",
-        )
-        for _ in range(5)
-    ]
-    session.add_all(artists)
-    await session.flush()
-    styles = ["Romanticism", "Realism", "Impressionism", "Cubism", "Expressionism"]
-    works = [
-        Artwork(
-            id=random.randint(10**9, 2 * 10**9),
-            artist_id=artist.id,
-            title=f"Твір {word()}",
-            style=styles[n],
-            genre="landscape",
-            year=1850 + 40 * n,
-            image_n=random.randint(10**9, 2 * 10**9),
-            source="wikiart",
-        )
-        for n, artist in enumerate(artists)
-    ]
-    session.add_all(works)
-    await session.commit()
-    yield Catalog(artists, works)
-    await session.execute(delete(Artwork).where(Artwork.id.in_([w.id for w in works])))
-    await session.execute(delete(Artist).where(Artist.id.in_([a.id for a in artists])))
-    await session.commit()
+from tests.conftest import Catalog
 
 
 async def test_find_entities_matches_ukrainian_style_label_and_artist_uk_name(
