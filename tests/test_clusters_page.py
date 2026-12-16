@@ -240,3 +240,15 @@ async def test_map_has_a_reset_zoom_button(client: AsyncClient, space: Space) ->
     assert button is not None
     assert "hidden" in button.group(0)
     assert 'aria-label="Повернути початковий масштаб"' in button.group(0)
+
+
+async def test_hall_cards_show_like_count(client: AsyncClient, space: Space) -> None:
+    await join(client)
+    first = hall_ids((await client.get("/clusters/works", params={"cluster": "0"})).text)[0]
+    await client.put(f"/api/artworks/{first}/reaction", json={"value": "like"})
+
+    hall = (await client.get("/clusters/works", params={"cluster": "0"})).text
+
+    counter = re.search(rf'data-likes-for="{first}"[^>]*>', hall)
+    assert counter is not None and "hidden" not in counter.group(0)
+    assert 'aria-label="Подобається: 1"' in counter.group(0)

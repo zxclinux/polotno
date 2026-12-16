@@ -64,7 +64,7 @@
     </div>
   </div>
   <div class="carousel" role="region" tabindex="0" aria-label="Рекомендації для тебе">
-    {% for pick in picks %}{{ card(pick.work, reactions.get(pick.work.id), loop.index0, pick.match) }}{% endfor %}
+    {% for pick in picks %}{{ card(pick.work, reactions.get(pick.work.id), loop.index0, pick.match, likes.get(pick.work.id, 0)) }}{% endfor %}
   </div>
 </section>
 {{ ornament() }}
@@ -103,7 +103,7 @@
   {% if page.total %}
   <div class="grid">
     {% for work in page.items %}
-    {{ card(work, reactions.get(work.id), loop.index0) }}
+    {{ card(work, reactions.get(work.id), loop.index0, likes=likes.get(work.id, 0)) }}
     {% if landing and loop.index == 6 %}
     <a class="promo" href="/onboarding">
       <span>{% if has_taste %}Уточни свої вподобання, і добірка стане точнішою{% else %}Розкажи, що тобі до вподоби, і ми доберемо твори для тебе{% endif %}</span>

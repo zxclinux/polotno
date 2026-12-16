@@ -39,9 +39,9 @@ async def test_put_reaction_round_trip(client: AsyncClient, artwork: Artwork) ->
 
     assert [r.status_code for r in (liked, disliked, cleared)] == [200, 200, 200]
     assert [r.json() for r in (liked, disliked, cleared)] == [
-        {"value": "like"},
-        {"value": "dislike"},
-        {"value": None},
+        {"value": "like", "likes": 1},
+        {"value": "dislike", "likes": 0},
+        {"value": None, "likes": 0},
     ]
 
 

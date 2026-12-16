@@ -32,6 +32,7 @@ from app.features.artworks.service import (
     artwork_detail,
     artworks_by_ids,
     catalog,
+    like_counts,
     reactions_for,
     record_view,
     same_artist,
@@ -121,6 +122,9 @@ async def catalog_page(
         "page": page,
         "picks": picks,
         "reactions": reactions,
+        "likes": await like_counts(
+            session, [work.id for work in page.items] + [pick.work.id for pick in picks]
+        ),
         "catalog_url": partial(catalog_link, query, default_sort),
     }
     return templates.TemplateResponse(request, "artworks/catalog.html", context)
@@ -148,6 +152,7 @@ async def artwork_page(
         "work": work,
         "similar": similar_works,
         "reactions": await reactions_for(session, user.id, shown),
+        "likes": await like_counts(session, shown),
     }
     return templates.TemplateResponse(request, "artworks/artwork.html", context)
 
@@ -160,4 +165,5 @@ async def put_reaction(
         value = await set_reaction(session, user.id, artwork_id, body.value)
     except ArtworkNotFoundError as error:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Твір не знайдено") from error
-    return ReactionOut(value=value)
+    likes = await like_counts(session, [artwork_id])
+    return ReactionOut(value=value, likes=likes.get(artwork_id, 0))
