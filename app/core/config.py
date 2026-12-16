@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     database_url: SecretStr = Field(validation_alias="DATABASE_URL_UNPOOLED")
     jwt_secret: SecretStr = Field(min_length=32)
     storage_url: str = Field(validation_alias="AWS_ENDPOINT_URL_S3")
+    openai_api_key: SecretStr | None = Field(default=None, validation_alias="OPENAI_API_KEY")
+    agent_database_url: SecretStr | None = Field(
+        default=None, validation_alias="AGENT_DATABASE_URL"
+    )
 
 
 @lru_cache
