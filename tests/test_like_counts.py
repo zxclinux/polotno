@@ -102,3 +102,22 @@ async def test_artwork_button_shows_like_count(
         r'Подобається людям: <span class="n">3</span>',
         page,
     )
+
+
+async def test_card_has_one_like_next_to_its_description(
+    client: AsyncClient, works: list[Artwork]
+) -> None:
+    await join(client)
+
+    page = (await client.get("/catalog", params={"q": works[0].title.split()[0]})).text
+
+    card = re.search(
+        r'<article class="card"[^>]*>(?:(?!</article>).)*'
+        rf'data-likes-for="{works[0].id}".*?</article>',
+        page,
+        re.S,
+    )
+    assert card is not None
+    meta = card.group(0)[card.group(0).index('class="c-meta"') :]
+    assert card.group(0).count('data-value="like"') == 1
+    assert 'data-value="like"' in meta
