@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import get_session
 from app.core.templates import templates
 from app.features.artworks.router import image_url
-from app.features.artworks.service import artworks_by_ids, reactions_for
+from app.features.artworks.service import artworks_by_ids, like_counts, reactions_for
 from app.features.auth.dependencies import OnboardedUser
 from app.features.clusters.schemas import (
     DEFAULT_K,
@@ -59,6 +59,7 @@ async def _hall_page(
         "works": works,
         "more": more,
         "reactions": await reactions_for(session, user.id, [work.id for work in works]),
+        "likes": await like_counts(session, [work.id for work in works]),
     }
 
 
@@ -84,6 +85,7 @@ async def clusters_page(
         "works": [],
         "more": None,
         "reactions": {},
+        "likes": {},
     }
     if cluster is not None:
         context |= await _hall_page(request, session, user, query, cluster)
@@ -95,7 +97,7 @@ async def clusters_works(
     request: Request, user: OnboardedUser, session: Session, query: Params
 ) -> HTMLResponse:
     cluster = selected(request.app.state.clusters, config_key(query.algo, query.k), query.cluster)
-    context: dict[str, object] = {"works": [], "more": None, "reactions": {}}
+    context: dict[str, object] = {"works": [], "more": None, "reactions": {}, "likes": {}}
     if cluster is not None:
         context = await _hall_page(request, session, user, query, cluster)
     return templates.TemplateResponse(request, "clusters/_works.html", context)

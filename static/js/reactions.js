@@ -15,6 +15,10 @@ async function react(button) {
   for (const twin of document.querySelectorAll(`[data-artwork-id="${id}"]`)) {
     twin.setAttribute("aria-pressed", String(twin.dataset.value === result.value));
   }
+  for (const counter of document.querySelectorAll(`[data-likes-for="${id}"]`)) {
+    counter.hidden = result.likes === 0;
+    counter.querySelector(".n").textContent = result.likes;
+  }
 }
 
 export function bindReactions(root = document) {

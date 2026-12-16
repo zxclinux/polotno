@@ -52,6 +52,7 @@ class ReactionIn(BaseModel):
 
 class ReactionOut(BaseModel):
     value: ReactionValue | None
+    likes: int
 
 
 def resolve_order(
