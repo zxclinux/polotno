@@ -31,7 +31,8 @@ from app.features.quizzes.tools import ToolContext, artist_fame
 router = APIRouter()
 
 Session = Annotated[AsyncSession, Depends(get_session)]
-Problem = Literal["empty", "limit", "unavailable", "not_found", "not_enough", "answers"]
+Problem = Literal["empty", "too_long", "limit", "unavailable", "not_found", "not_enough", "answers"]
+MAX_REQUEST = 300
 PROBLEMS: dict[type[Exception], Problem] = {
     GenerationLimitError: "limit",
     GeneratorUnavailableError: "unavailable",
@@ -85,6 +86,8 @@ async def create_quiz(
     text = text.strip()
     if not text:
         return await _tests_page(request, session, user, "empty", text)
+    if len(text) > MAX_REQUEST:
+        return await _tests_page(request, session, user, "too_long", text[:MAX_REQUEST])
     try:
         await check_limit(session, user.id)
         quiz = await _generate(request, session, user.id, text)

@@ -27,7 +27,7 @@ if (quiz) {
     progress.querySelector("[data-progress-text]").textContent = `Питання ${index + 1} з ${questions.length}`;
     progress.querySelector("[data-progress-bar]").style.width = `${(index / questions.length) * 100}%`;
     next.hidden = true;
-    questions[index].querySelector("input")?.focus();
+    questions[index].querySelector("button.opt")?.focus();
   };
 
   const summary = async () => {
@@ -37,8 +37,7 @@ if (quiz) {
       body: JSON.stringify({ answers }),
     });
     if (!response.ok) {
-      for (const radio of quiz.querySelectorAll("input")) radio.disabled = false;
-      quiz.submit();
+      location.reload();
       return;
     }
     const { score, total } = await response.json();
@@ -77,18 +76,28 @@ if (quiz) {
     head.focus();
   };
 
-  quiz.addEventListener("change", (event) => {
-    const input = event.target;
+  for (const label of quiz.querySelectorAll("label.opt")) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "opt";
+    button.dataset.value = label.querySelector("input").value;
+    button.append(...[...label.childNodes].filter((node) => node.nodeName !== "INPUT"));
+    label.replaceWith(button);
+  }
+
+  quiz.addEventListener("click", (event) => {
+    const option = event.target.closest("button.opt");
     const q = questions[current];
-    if (!q.contains(input) || q.dataset.answered) return;
+    if (!option || !q.contains(option) || q.dataset.answered) return;
     q.dataset.answered = "true";
-    const chosen = Number(input.value);
+    const chosen = Number(option.dataset.value);
     const correct = Number(q.dataset.correct);
     answers[current] = chosen;
     const options = q.querySelectorAll(".opt");
     options[correct].classList.add("is-correct");
     if (chosen !== correct) options[chosen].classList.add("is-wrong");
-    for (const radio of q.querySelectorAll("input")) radio.disabled = true;
+    option.setAttribute("aria-pressed", "true");
+    for (const button of options) button.disabled = true;
     const right = options[correct].querySelector(".opt-label").textContent;
     q.querySelector(".q-verdict").textContent = chosen === correct ? "Правильно" : `Неправильно. Правильна відповідь: ${right}`;
     next.textContent = current === questions.length - 1 ? "Показати результат" : "Далі";

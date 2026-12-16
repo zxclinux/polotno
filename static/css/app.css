@@ -305,7 +305,9 @@ a.leg:hover{background:var(--surface)}
 .opt.is-correct .opt-mark{background:var(--ok);border-color:var(--ok);color:var(--base)}
 .opt.is-wrong{border-color:var(--red-600);background:color-mix(in srgb,var(--red-600) 10%,var(--base))}
 .opt.is-wrong .opt-mark{background:var(--red-600);border-color:var(--red-600);color:var(--base)}
-.opt:has(input:disabled){cursor:default}
+.opt:has(input:disabled),button.opt:disabled{cursor:default;color:var(--ink);opacity:1}
+button.opt{width:100%;text-align:left;font-family:inherit}
+button.opt:focus-visible{outline:2px solid var(--red-600);outline-offset:2px}
 .q-verdict{margin-top:16px;font-size:16px;font-weight:500;min-height:1.5em}
 .quiz [hidden]{display:none}
 .summary{margin-top:32px;display:flex;flex-direction:column;gap:24px}

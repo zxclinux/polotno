@@ -9,7 +9,7 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
 from langchain_core.runnables import Runnable
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 
 from app.features.auth.models import Profile, User
@@ -255,3 +255,50 @@ async def test_unknown_entity_keys_from_the_model_are_ignored(
     quiz = await generate(session, context(agent_conn, catalog), model, user_id, "тест")
 
     assert len(quiz.questions) == 5
+
+
+class LoopingModel(ToolCallingFake):
+    async def _agenerate(self, *args: Any, **kwargs: Any) -> Any:
+        from langchain_core.outputs import ChatGeneration, ChatResult
+
+        call = {"name": "find_entities", "args": {"query": "a"}, "id": "loop"}
+        message = AIMessage(content="", tool_calls=[call])
+        return ChatResult(generations=[ChatGeneration(message=message)])
+
+
+async def test_looping_agent_is_stopped_and_reported_unavailable(
+    session: AsyncSession, agent_conn: AsyncConnection, catalog: Catalog
+) -> None:
+    user_id = await member(session)
+
+    with pytest.raises(GeneratorUnavailableError):
+        await generate(
+            session, context(agent_conn, catalog), LoopingModel(messages=iter([])), user_id, "тест"
+        )
+
+
+async def test_attempt_is_recorded_before_the_agent_runs(
+    session: AsyncSession, agent_conn: AsyncConnection, catalog: Catalog
+) -> None:
+    user_id = await member(session)
+    seen: list[int] = []
+
+    class Spy(LoopingModel):
+        async def _agenerate(self, *args: Any, **kwargs: Any) -> Any:
+            from app.core.db import SessionFactory
+
+            async with SessionFactory() as other:
+                seen.append(
+                    await other.scalar(
+                        select(func.count()).where(QuizGeneration.user_id == user_id)
+                    )
+                    or 0
+                )
+            raise openai.APIConnectionError(request=httpx.Request("POST", "https://api.openai.com"))
+
+    with pytest.raises(GeneratorUnavailableError):
+        await generate(
+            session, context(agent_conn, catalog), Spy(messages=iter([])), user_id, "тест"
+        )
+
+    assert seen == [1]

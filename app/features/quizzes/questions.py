@@ -22,6 +22,7 @@ class Fact:
     artist: str
     style: str | None
     era: str | None
+    styles: tuple[str, ...] = ()
 
 
 def answer(kind: QuestionType, fact: Fact) -> str | None:

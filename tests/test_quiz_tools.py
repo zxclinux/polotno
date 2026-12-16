@@ -2,9 +2,9 @@ import numpy as np
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
-from sqlalchemy.ext.asyncio import AsyncConnection
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 
-from app.features.quizzes.tools import find_entities, make_distractors, pick_works
+from app.features.quizzes.tools import facts_for, find_entities, make_distractors, pick_works
 from app.ml.embeddings import Embeddings
 from tests.conftest import Catalog
 
@@ -82,3 +82,21 @@ async def test_distractors_advanced_are_closest_by_clip(
 async def test_agent_role_cannot_write(agent_conn: AsyncConnection) -> None:
     with pytest.raises(DBAPIError, match="permission denied"):
         await agent_conn.execute(text("DELETE FROM artworks WHERE id = -1"))
+
+
+async def test_style_distractors_never_share_a_style_with_a_multi_style_target(
+    agent_conn: AsyncConnection, catalog: Catalog, session: AsyncSession
+) -> None:
+    works = catalog.works
+    works[0].style = "Romanticism, Realism"
+    works[1].style = "Realism"
+    await session.commit()
+    ids = np.array(sorted(w.id for w in works), dtype=np.int64)
+    clip = np.eye(len(ids), 4, dtype=np.float32)
+    embeddings = Embeddings(ids=ids, clip=clip, pca=clip)
+    target = (await facts_for(agent_conn, [works[0].id]))[works[0].id]
+
+    distractors = await make_distractors(agent_conn, target, "style", "intermediate", embeddings)
+
+    assert works[1].id not in {f.artwork_id for f in distractors}
+    assert all(f.style not in target.styles for f in distractors)

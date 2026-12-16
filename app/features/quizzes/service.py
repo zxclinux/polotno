@@ -2,8 +2,11 @@ from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 
 import openai
+from langchain.agents.structured_output import StructuredOutputError
 from langchain_core.language_models import BaseChatModel
+from langgraph.errors import GraphRecursionError
 from sqlalchemy import func, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.features.artworks.models import Artwork
@@ -22,6 +25,13 @@ from app.features.quizzes.schemas import QuizPlan
 from app.features.quizzes.tools import ToolContext, facts_for, make_distractors
 
 DAILY_LIMIT = 10
+AGENT_FAILURES = (
+    openai.OpenAIError,
+    GraphRecursionError,
+    StructuredOutputError,
+    TimeoutError,
+    SQLAlchemyError,
+)
 MY_QUIZZES = 10
 
 
@@ -65,13 +75,17 @@ async def generate(
 ) -> Quiz:
     """Plan with the agent, build and check questions in code, save the quiz.
 
-    Every attempt by a user is recorded for the daily limit, failed or not.
+    A user's attempt is committed before the agent runs, so parallel requests all count
+    toward the daily limit; it is marked ok only when the quiz is saved.
     """
-    ok = False
+    attempt = QuizGeneration(user_id=user_id, ok=False) if user_id is not None else None
+    if attempt is not None:
+        session.add(attempt)
+        await session.commit()
     try:
         try:
             plan = await plan_quiz(model, ctx, request)
-        except openai.OpenAIError as error:
+        except AGENT_FAILURES as error:
             raise GeneratorUnavailableError from error
         if not plan.items:
             raise TopicNotFoundError
@@ -86,13 +100,12 @@ async def generate(
             questions=questions,
         )
         session.add(quiz)
-        await session.flush()
-        ok = True
+        if attempt is not None:
+            attempt.ok = True
+        await session.commit()
         return quiz
     finally:
-        if user_id is not None:
-            session.add(QuizGeneration(user_id=user_id, ok=ok))
-        await session.commit()
+        await session.rollback()
 
 
 def _artwork_ids(question: Question) -> set[int]:

@@ -114,6 +114,7 @@ def _fact(row: Row[int, int | None, str, int, str, str | None, str | None, int |
         artist=name_uk or name,
         style=style_label(terms(style)[0]) if style else None,
         era=ERA_LABELS[era] if era else None,
+        styles=tuple(style_label(term) for term in terms(style)) if style else (),
     )
 
 
@@ -188,7 +189,7 @@ async def make_distractors(
 
     Advanced takes the visually closest works, beginner the farthest, intermediate random ones.
     """
-    seen = {answer(kind, target)}
+    seen = set(target.styles) if kind == "style" else {answer(kind, target)}
     by_artist = kind in ("author", "work_by_artist")
     chosen: list[Fact] = []
     ranked = _ranked(embeddings, target, level)

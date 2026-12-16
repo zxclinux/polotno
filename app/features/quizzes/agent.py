@@ -1,3 +1,4 @@
+import asyncio
 from dataclasses import asdict
 from typing import Any
 
@@ -16,6 +17,8 @@ from app.features.quizzes.schemas import QuizPlan
 from app.features.quizzes.tools import Entity, EntityKind, ToolContext
 
 MODEL = "gpt-4.1-mini"
+STEP_LIMIT = 30
+TIME_LIMIT = 90
 KINDS: tuple[EntityKind, ...] = ("artist", "style", "genre", "era")
 SYSTEM_PROMPT = """You build art quizzes from one museum catalog of Ukrainian art.
 The user writes in Ukrainian: a topic, maybe a level and a number of questions.
@@ -84,6 +87,10 @@ async def plan_quiz(model: BaseChatModel, ctx: ToolContext, request: str) -> Qui
         system_prompt=SYSTEM_PROMPT,
         response_format=ToolStrategy(QuizPlan),
     )
-    state = await agent.ainvoke({"messages": [{"role": "user", "content": request}]})
+    async with asyncio.timeout(TIME_LIMIT):
+        state = await agent.ainvoke(
+            {"messages": [{"role": "user", "content": request}]},
+            config={"recursion_limit": STEP_LIMIT},
+        )
     plan: QuizPlan = state["structured_response"]
     return plan

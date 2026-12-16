@@ -26,7 +26,7 @@ from app.features.artworks.models import Artwork
 from app.features.quizzes.agent import default_model, plan_quiz
 from app.features.quizzes.questions import Level, Question, QuestionType
 from app.features.quizzes.schemas import PlanItem, QuizPlan
-from app.features.quizzes.service import build_questions
+from app.features.quizzes.service import AGENT_FAILURES, build_questions
 from app.features.quizzes.tools import (
     ToolContext,
     agent_engine,
@@ -51,7 +51,7 @@ class EvalCase:
 @dataclass(frozen=True)
 class CaseResult:
     generator: str
-    requested: int
+    requested: int  # what the generator planned; validity divides by it
     questions: list[Question]
     used: set[str]
     expected: set[str]
@@ -167,14 +167,17 @@ async def main() -> None:
         for item in EVAL_CASES:
             for name, planner in (("agent", plan_quiz), ("template", template_plan)):
                 started = time.perf_counter()
-                quiz_plan = await planner(model, ctx, item.request)
+                try:
+                    quiz_plan = await planner(model, ctx, item.request)
+                except AGENT_FAILURES:
+                    quiz_plan = QuizPlan(title="-", level=item.level, count=item.count, items=[])
                 questions = await build_questions(ctx, quiz_plan)
                 seconds = time.perf_counter() - started
                 keys, artists = await used_keys(conn, questions)
                 share = level_share(item.level, artists, fame)
                 results.append(
                     CaseResult(
-                        name, item.count, questions, keys, set(item.expected), share, seconds
+                        name, quiz_plan.count, questions, keys, set(item.expected), share, seconds
                     )
                 )
                 print(f"{name}: {item.request} -> {len(questions)}/{item.count}", flush=True)

@@ -14,7 +14,7 @@ from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession, create_async_engine
 
-from app.core.config import ENV_FILE
+from app.core.config import ENV_FILE, get_settings
 
 if TYPE_CHECKING:
     from app.features.artworks.models import Artist, Artwork
@@ -31,12 +31,22 @@ def pytest_configure() -> None:
     # Runs before test modules import `app`, so the engine is built for the Neon `test` branch.
     if "app.core.db" in sys.modules:
         raise RuntimeError("app.core.db was imported before tests switched to TEST_DATABASE_URL")
-    test_url = DatabaseUnderTest().test_database_url.get_secret_value()
-    os.environ["DATABASE_URL_UNPOOLED"] = test_url
+    database = DatabaseUnderTest()
+    os.environ["DATABASE_URL_UNPOOLED"] = database.test_database_url.get_secret_value()
+    os.environ["AGENT_DATABASE_URL"] = database.test_agent_database_url.get_secret_value()
+    # Tests never call OpenAI: the generator gets a fake model, or none at all.
+    get_settings().openai_api_key = None
 
 
 @pytest.fixture(scope="session")
 def migrated() -> None:
+    from sqlalchemy import make_url
+
+    from app.core.db import engine
+
+    expected = make_url(DatabaseUnderTest().test_database_url.get_secret_value())
+    if (engine.url.host, engine.url.database) != (expected.host, expected.database):
+        raise RuntimeError("refusing to migrate: the engine is not on TEST_DATABASE_URL")
     command.upgrade(Config("alembic.ini"), "head")
 
 

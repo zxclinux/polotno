@@ -201,3 +201,25 @@ async def test_tests_requires_onboarding(client: AsyncClient) -> None:
     response = await client.get("/tests")
 
     assert response.headers["location"] == "/onboarding"
+
+
+async def test_overlong_request_is_rejected_by_the_server(
+    client: AsyncClient, generator: dict[str, Any]
+) -> None:
+    await join(client)
+
+    response = await client.post("/tests", data={"request": "а" * 301})
+
+    assert response.status_code == 200
+    assert 'role="alert"' in response.text
+    assert "300" in response.text
+
+
+def test_tests_never_see_production_agent_or_a_real_key() -> None:
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    test_agent = DatabaseUnderTest().test_agent_database_url.get_secret_value()
+    assert settings.openai_api_key is None
+    assert settings.agent_database_url is not None
+    assert settings.agent_database_url.get_secret_value() == test_agent
