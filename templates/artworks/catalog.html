@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "artworks/_card.html" import card %}
 {% from "artworks/_pagination.html" import pager with context %}
+{% from "ornament.html" import ornament %}
 {% block title %}Каталог · Polotno{% endblock %}
 
 {% set dimensions = [("genre", "Жанр", genre_label), ("style", "Стиль", style_label), ("era", "Епоха", era_label)] %}
@@ -66,6 +67,7 @@
     {% for pick in picks %}{{ card(pick.work, reactions.get(pick.work.id), loop.index0, pick.match) }}{% endfor %}
   </div>
 </section>
+{{ ornament() }}
 {% endif %}
 
 <section class="sec wrap" aria-labelledby="all-title">

@@ -1,14 +1,23 @@
 {% extends "base.html" %}
+{% from "ornament.html" import ornament %}
 {% block title %}Кластери · Polotno{% endblock %}
 {% set key_k = none if query.algo == "hdbscan" else query.k %}
 {% block content %}
-<section class="hero hero-compact" aria-labelledby="hero-title">
+<section class="hero hero-clusters" aria-labelledby="hero-title">
+  {% if hero %}
+  <div class="hero-art" aria-hidden="true">
+    {% for number, work in hero %}
+    <img src="{{ work.image_n | image_url('thumb') }}" alt="" style="--n: {{ loop.index0 }}; --stripe: var(--c{{ number % 16 + 1 }})">
+    {% endfor %}
+  </div>
+  {% endif %}
   <div class="hero-in">
-    <p class="eyebrow">Карта стилів</p>
-    <h1 id="hero-title">Як твори групуються за схожістю</h1>
-    <p class="hero-lead">{{ total | thousands }} {{ plural_uk(total, ("твір", "твори", "творів")) }} на одній карті: близькі точки — схожі картини.</p>
+    <p class="eyebrow">Кластери · {{ total | thousands }} {{ plural_uk(total, ("твір", "твори", "творів")) }}</p>
+    <h1 id="hero-title">Карта стилів</h1>
+    <p class="hero-lead">Близькі точки — схожі картини. Обери кластер, щоб пройтися його залом.</p>
   </div>
 </section>
+{{ ornament() }}
 
 <section class="sec wrap cl" data-algo="{{ query.algo }}" data-k="{{ query.k }}"{% if cluster is not none %} data-cluster="{{ cluster }}"{% endif %}>
   <nav class="filters cl-controls" aria-label="Параметри кластеризації">

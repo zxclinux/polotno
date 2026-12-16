@@ -5,10 +5,10 @@ from fastapi import FastAPI, Request, status
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse, Response
-from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.db import engine
+from app.core.static import RevalidatedStaticFiles
 from app.core.templates import ROOT, templates
 from app.features.artworks.router import router as artworks_router
 from app.features.auth.cookies import clear_session_cookies
@@ -68,7 +68,7 @@ def create_app() -> FastAPI:
     app.add_exception_handler(NotAuthenticatedError, to_login)
     app.add_exception_handler(OnboardingRequiredError, to_onboarding)
     app.add_exception_handler(StarletteHTTPException, not_found_page)
-    app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
+    app.mount("/static", RevalidatedStaticFiles(directory=ROOT / "static"), name="static")
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(onboarding_router)

@@ -5,10 +5,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.features.artworks.models import Artwork
+from app.features.artworks.service import artworks_by_ids
 from app.ml.clusters import Clusters
 from app.ml.embeddings import Embeddings
 
 HALL_SIZE = 24
+HERO_CLUSTERS = 8
+HERO_CANDIDATES = 20
 
 
 @dataclass(frozen=True)
@@ -44,3 +47,20 @@ async def map_points(session: AsyncSession, clusters: Clusters) -> list[MapPoint
         for row, artwork_id in enumerate(clusters.ids.tolist())
         if artwork_id in found
     ]
+
+
+async def hero_works(
+    session: AsyncSession, clusters: Clusters, embeddings: Embeddings, key: str
+) -> list[tuple[int, Artwork]]:
+    candidates = {
+        cluster: hall(clusters, embeddings, key, cluster)[:HERO_CANDIDATES]
+        for cluster in range(min(HERO_CLUSTERS, len(clusters.legend[key])))
+    }
+    works = await artworks_by_ids(session, [i for ids in candidates.values() for i in ids])
+    with_image = {work.id: work for work in works if work.image_n is not None}
+    picks = []
+    for cluster, ids in candidates.items():
+        work = next((with_image[i] for i in ids if i in with_image), None)
+        if work is not None:
+            picks.append((cluster, work))
+    return picks

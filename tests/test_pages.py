@@ -32,3 +32,9 @@ async def test_responses_are_gzipped(client: AsyncClient) -> None:
     response = await client.get("/static/css/app.css", headers={"Accept-Encoding": "gzip"})
 
     assert response.headers["content-encoding"] == "gzip"
+
+
+async def test_static_files_are_revalidated(client: AsyncClient) -> None:
+    response = await client.get("/static/css/app.css")
+
+    assert response.headers["cache-control"] == "no-cache"

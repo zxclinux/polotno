@@ -45,6 +45,7 @@ async def space(session: AsyncSession, started_app: FastAPI) -> AsyncIterator[Sp
             artist_id=artist.id,
             title=f"{marker} {n}",
             source="wikiart",
+            image_n=random.randint(10**9, 2 * 10**9),
         )
         session.add(work)
         created.append(work.id)
@@ -208,3 +209,23 @@ async def test_odd_numbers_fall_back(client: AsyncClient, space: Space) -> None:
             "/clusters", params={"k": value, "cluster": value, "page": value}
         )
         assert response.status_code == 200
+
+
+async def test_hero_shows_a_typical_work_per_cluster(client: AsyncClient, space: Space) -> None:
+    await join(client)
+
+    page = (await client.get("/clusters")).text
+
+    art = page[
+        page.index('class="hero-art"') : page.index("</div>", page.index('class="hero-art"'))
+    ]
+    assert art.count("<img") == 8
+    assert "--c1" in art and "--c8" in art
+
+
+async def test_sections_are_divided_by_the_star_ornament(client: AsyncClient, space: Space) -> None:
+    await join(client)
+
+    page = (await client.get("/clusters")).text
+
+    assert 'class="orn"' in page

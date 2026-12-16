@@ -85,6 +85,17 @@ label.fld{display:block;font-size:14px;color:var(--muted)}
 .hero-search button:hover{background:color-mix(in srgb,var(--red-600) 85%,var(--ink))}
 .hero-search svg{width:24px;height:24px}
 .hero-art img{position:absolute;object-fit:cover;box-shadow:var(--shadow);transform:rotate(var(--r));animation:bob 7s ease-in-out infinite alternate;animation-delay:calc(var(--n) * -.9s)}
+.hero-art img{border-bottom:6px solid var(--stripe,transparent)}
+.hero-clusters{min-height:560px}
+.hero+.orn-wrap{margin-top:24px}
+.orn-wrap{margin-top:96px}
+.orn-wrap+.sec{margin-top:64px}
+.orn{display:flex;align-items:center;justify-content:center;gap:14px}
+.orn::before,.orn::after{content:"";flex:1;height:1px;background:var(--line-2)}
+.orn svg{width:18px;height:18px}
+.orn svg:nth-child(2){width:26px;height:26px}
+.orn-red{fill:var(--red-500)}
+.orn-gold{fill:var(--gold)}
 .hero-art img:nth-child(1){left:4%;top:9%;width:200px;height:154px;--r:-6deg}
 .hero-art img:nth-child(2){left:24%;top:5%;width:126px;height:128px;--r:4deg}
 .hero-art img:nth-child(3){right:24%;top:6%;width:142px;height:118px;--r:-4deg}

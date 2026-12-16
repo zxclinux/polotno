@@ -17,7 +17,7 @@ from app.features.clusters.schemas import (
     ClusterQuery,
     LegendRow,
 )
-from app.features.clusters.service import HALL_SIZE, hall, map_points, selected
+from app.features.clusters.service import HALL_SIZE, hall, hero_works, map_points, selected
 from app.ml.clusters import K_MAX, K_MIN, config_key
 
 router = APIRouter()
@@ -78,6 +78,7 @@ async def clusters_page(
         "legend": clusters.legend[key],
         "noise": clusters.noise[key],
         "total": len(clusters.ids),
+        "hero": await hero_works(session, clusters, request.app.state.embeddings, key),
         "cluster": cluster,
         "link": clusters_link,
         "works": [],
