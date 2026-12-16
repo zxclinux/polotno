@@ -42,7 +42,7 @@
     </div>
     <ul class="cl-legend" aria-label="Кластери">
       {% for info in legend %}
-      <li><a class="leg" href="{{ link('/clusters', algo=query.algo, k=key_k, cluster=loop.index0) }}" data-cluster="{{ loop.index0 }}"{% if cluster == loop.index0 %} aria-current="true"{% endif %}><i class="sw" style="--sw: var(--c{{ loop.index0 % 16 + 1 }})"></i><span class="leg-name">{{ info.name }}</span><span class="n">{{ info.count | thousands }}</span></a></li>
+      <li><a class="leg" href="{{ link('/clusters', algo=query.algo, k=key_k, cluster=loop.index0) }}" data-cluster="{{ loop.index0 }}" data-label="{{ info.count | thousands }} {{ plural_uk(info.count, ("твір", "твори", "творів")) }}"{% if cluster == loop.index0 %} aria-current="true"{% endif %}><i class="sw" style="--sw: var(--c{{ loop.index0 % 16 + 1 }})"></i><span class="leg-name">{{ info.name }}</span><span class="n">{{ info.count | thousands }}</span></a></li>
       {% endfor %}
       {% if noise %}<li><span class="leg leg-noise"><i class="sw"></i><span>Поза кластерами</span><span class="n">{{ noise | thousands }}</span></span></li>{% endif %}
     </ul>
@@ -50,7 +50,7 @@
 
   {% if cluster is not none %}
   <section class="hall" aria-labelledby="hall-title">
-    <div class="sec-head"><h2 class="h-sec" id="hall-title">{{ legend[cluster].name }} — {{ legend[cluster].count | thousands }} {{ plural_uk(legend[cluster].count, ("твір", "твори", "творів")) }}</h2></div>
+    <div class="sec-head"><h2 class="h-sec" id="hall-title">{{ legend[cluster].name }}</h2><p class="sec-note">{{ legend[cluster].count | thousands }} {{ plural_uk(legend[cluster].count, ("твір", "твори", "творів")) }}</p></div>
     <div class="grid">{% include "clusters/_works.html" %}</div>
   </section>
   {% endif %}

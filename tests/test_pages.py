@@ -20,3 +20,9 @@ async def test_tokens_are_served(client: AsyncClient) -> None:
 
     assert response.status_code == 200
     assert "--red-600" in response.text
+
+
+async def test_tokens_have_sixteen_cluster_colours(client: AsyncClient) -> None:
+    response = await client.get("/static/css/tokens.css")
+
+    assert all(f"--c{n}:" in response.text for n in range(1, 17))
