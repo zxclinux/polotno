@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Кластери · Polotno{% endblock %}
+{% set key_k = none if query.algo == "hdbscan" else query.k %}
+{% block content %}
+<section class="hero hero-compact" aria-labelledby="hero-title">
+  <div class="hero-in">
+    <p class="eyebrow">Карта стилів</p>
+    <h1 id="hero-title">Як твори групуються за схожістю</h1>
+    <p class="hero-lead">{{ total | thousands }} {{ plural_uk(total, ("твір", "твори", "творів")) }} на одній карті: близькі точки — схожі картини.</p>
+  </div>
+</section>
+
+<section class="sec wrap cl" data-algo="{{ query.algo }}" data-k="{{ query.k }}"{% if cluster is not none %} data-cluster="{{ cluster }}"{% endif %}>
+  <nav class="filters cl-controls" aria-label="Параметри кластеризації">
+    <div class="cl-algos">
+      {% for algo, label in algorithms.items() %}
+      <a class="cl-algo" href="{{ link('/clusters', algo=algo, k=query.k) }}" data-algo="{{ algo }}"{% if query.algo == algo %} aria-current="true"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </div>
+    <div class="cl-k">
+      <span class="cl-k-label" id="k-label">Кластерів</span>
+      {% if query.algo == "hdbscan" %}
+      <span class="cl-k-auto">авто</span>
+      {% else %}
+      {% for step, sign, label in ((-1, "−", "Менше кластерів"), (1, "+", "Більше кластерів")) %}
+      {% set target = query.k + step %}
+      {% if k_range[0] <= target <= k_range[1] %}
+      <a class="cl-step" href="{{ link('/clusters', algo=query.algo, k=target) }}" data-k="{{ target }}" aria-label="{{ label }}">{{ sign }}</a>
+      {% else %}
+      <span class="cl-step" aria-disabled="true" aria-label="{{ label }}">{{ sign }}</span>
+      {% endif %}
+      {% if loop.first %}<output class="cl-k-value" aria-labelledby="k-label">{{ query.k }}</output>{% endif %}
+      {% endfor %}
+      {% endif %}
+    </div>
+  </nav>
+
+  <div class="cl-body">
+    <div class="cl-map-wrap">
+      <canvas class="cl-map" role="img" aria-label="Карта творів, забарвлених за кластерами. Обери кластер у легенді, щоб побачити його твори."></canvas>
+      <div class="cl-tip" hidden><img alt=""><span></span></div>
+    </div>
+    <ul class="cl-legend" aria-label="Кластери">
+      {% for info in legend %}
+      <li><a class="leg" href="{{ link('/clusters', algo=query.algo, k=key_k, cluster=loop.index0) }}" data-cluster="{{ loop.index0 }}"{% if cluster == loop.index0 %} aria-current="true"{% endif %}><i class="sw" style="--sw: var(--c{{ loop.index0 % 16 + 1 }})"></i><span class="leg-name">{{ info.name }}</span><span class="n">{{ info.count | thousands }}</span></a></li>
+      {% endfor %}
+      {% if noise %}<li><span class="leg leg-noise"><i class="sw"></i><span>Поза кластерами</span><span class="n">{{ noise | thousands }}</span></span></li>{% endif %}
+    </ul>
+  </div>
+
+  {% if cluster is not none %}
+  <section class="hall" aria-labelledby="hall-title">
+    <div class="sec-head"><h2 class="h-sec" id="hall-title">{{ legend[cluster].name }} — {{ legend[cluster].count | thousands }} {{ plural_uk(legend[cluster].count, ("твір", "твори", "творів")) }}</h2></div>
+    <div class="grid">{% include "clusters/_works.html" %}</div>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}<script type="module" src="{{ url_for('static', path='js/clusters.js').path }}"></script>{% endblock %}

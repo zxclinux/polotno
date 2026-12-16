@@ -1,0 +1,3 @@
+{% from "artworks/_card.html" import card %}
+{% for work in works %}{{ card(work, reactions.get(work.id), loop.index0) }}{% endfor %}
+{% if more %}<a class="btn btn-outline hall-more" href="{{ more }}" data-more>Показати ще</a>{% endif %}

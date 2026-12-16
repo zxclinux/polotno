@@ -14,6 +14,7 @@ from app.features.auth.cookies import clear_session_cookies
 from app.features.auth.exceptions import NotAuthenticatedError, OnboardingRequiredError
 from app.features.auth.middleware import SessionMiddleware
 from app.features.auth.router import router as auth_router
+from app.features.clusters.router import router as clusters_router
 from app.features.health.router import router as health_router
 from app.features.onboarding.router import router as onboarding_router
 from app.features.pages.router import router as pages_router
@@ -29,6 +30,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.taste_vectors = load_taste_vectors()
     app.state.popularity = load_popularity(app.state.embeddings.ids)
     app.state.clusters = load_clusters(app.state.embeddings.ids)
+    app.state.cluster_map = None
     yield
     await engine.dispose()
 
@@ -70,6 +72,7 @@ def create_app() -> FastAPI:
     app.include_router(onboarding_router)
     app.include_router(pages_router)
     app.include_router(artworks_router)
+    app.include_router(clusters_router)
     return app
 
 
