@@ -69,8 +69,9 @@ def test_overlap_keeps_only_the_same_picture() -> None:
     lapis = {
         10: np.array([0.99, 0.14], dtype=np.float32),
         11: np.array([1.0, 0.0], dtype=np.float32),
+        13: np.array([0.9, 0.44], dtype=np.float32),
     }
-    overlap = pd.DataFrame({"lapis_image_id": [10, 11, 12], "artwork_id": [1, 2, 1]})
+    overlap = pd.DataFrame({"lapis_image_id": [10, 11, 12, 13], "artwork_id": [1, 2, 1, 1]})
 
     kept = verified_overlap(overlap, lapis, catalog)
 

@@ -37,7 +37,7 @@ from scripts.rec_metrics import (
     recall_at_k,
     summarize,
 )
-from scripts.train_two_tower import MODEL_PATH
+from scripts.train_two_tower import model_path, seed_from_argv
 from scripts.two_tower import TwoTower, load
 
 AGENT_PEOPLE = 30
@@ -121,15 +121,15 @@ def rerank(
     return merge_rerank([i for i, _ in candidates], answer.order)
 
 
-def main(use_agent: bool) -> None:
-    model = load(MODEL_PATH)
+def main(use_agent: bool, seed: int) -> None:
+    model = load(model_path(seed))
     image_ids, lapis_clip = load_lapis_embeddings()
     lapis_row = {int(i): r for r, i in enumerate(image_ids)}
     overlap = pd.read_csv(OVERLAP)
     artwork_of = dict(zip(overlap.lapis_image_id, overlap.artwork_id, strict=True))
     ratings = with_signal(load_ratings())
     ratings = ratings[ratings.image_id.isin(lapis_row)]
-    split = split_users(ratings, set(artwork_of))
+    split = split_users(ratings, set(artwork_of), seed)
     test_people = set(split.test_targets.participant_id)
     others = ratings[ratings.image_id.isin(artwork_of) & ~ratings.participant_id.isin(test_people)]
     lapis_popularity = others.groupby("image_id")["z"].mean()
@@ -166,7 +166,7 @@ def main(use_agent: bool) -> None:
             "Випадково": rng.permutation(len(targets)).astype(float),
         }
         for name, values in scores.items():
-            lapis_rows.setdefault(name, []).append(metrics(values, gains, liked, (5, 10)))
+            lapis_rows.setdefault(name, []).append(metrics(values, gains, liked, (3, 5)))
         per_person[int(person)] = {"targets": targets, "tower": tower, "seen": seen}
     print("LAPIS, held-out people:", len(per_person))
     print(pd.DataFrame({k: summarize(v) for k, v in lapis_rows.items()}).T.round(3).to_string())
@@ -178,7 +178,11 @@ def main(use_agent: bool) -> None:
 
     if use_agent and get_settings().openai_api_key is not None:
         agent = ChatOpenAI(
-            model=MODEL, api_key=get_settings().openai_api_key, timeout=60, max_retries=1
+            model=MODEL,
+            api_key=get_settings().openai_api_key,
+            temperature=0,
+            timeout=60,
+            max_retries=1,
         )
         chosen = np.random.default_rng(0).choice(
             sorted(per_person), size=AGENT_PEOPLE, replace=False
@@ -209,8 +213,8 @@ def main(use_agent: bool) -> None:
                 [-position.get(int(i), len(position)) for i in targets.image_id], float
             )
             gains, liked = targets.rating.to_numpy(float), targets.liked.to_numpy(bool)
-            rows["Two-Tower"].append(metrics(tower, gains, liked, (5, 10)))
-            rows["Two-Tower + агент"].append(metrics(agent_scores, gains, liked, (5, 10)))
+            rows["Two-Tower"].append(metrics(tower, gains, liked, (3, 5)))
+            rows["Two-Tower + агент"].append(metrics(agent_scores, gains, liked, (3, 5)))
         print(f"\nAgent re-ranking, {AGENT_PEOPLE} people ({failures} failures):")
         print(pd.DataFrame({k: summarize(v) for k, v in rows.items()}).T.round(3).to_string())
         mean, low, high = paired_bootstrap(
@@ -262,4 +266,4 @@ def main(use_agent: bool) -> None:
 
 
 if __name__ == "__main__":
-    main(use_agent="--no-agent" not in sys.argv)
+    main(use_agent="--no-agent" not in sys.argv, seed=seed_from_argv())

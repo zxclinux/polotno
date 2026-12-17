@@ -134,17 +134,23 @@ def catalog_mean() -> NDArray[np.float32]:
 def verified_overlap(
     overlap: pd.DataFrame, lapis: Mapping[int, NDArray[np.float32]], catalog: Embeddings
 ) -> pd.DataFrame:
-    """Rows whose LAPIS picture has the matched catalog work as its nearest catalog vector.
+    """Rows whose LAPIS picture has the matched catalog work as its nearest catalog vector; if
+    several pictures claim one work, the closest wins.
 
     Copies of one picture land at cosine 0.83-0.99 after centring, so a fixed threshold either
     drops true pairs or keeps a different painting with a similar title; the nearest neighbour
     separates them."""
-    keep = []
+    rows = dict(zip(catalog.ids.tolist(), range(len(catalog.ids)), strict=True))
+    closeness = []
     for image_id, artwork_id in zip(overlap["lapis_image_id"], overlap["artwork_id"], strict=True):
         vector = lapis.get(image_id)
         nearest = int(catalog.ids[np.argmax(catalog.clip @ vector)]) if vector is not None else None
-        keep.append(nearest == artwork_id)
-    return overlap[keep]
+        same = nearest == artwork_id and vector is not None
+        closeness.append(float(catalog.clip[rows[artwork_id]] @ vector) if same else np.nan)
+    kept = overlap.assign(closeness=closeness).dropna(subset=["closeness"])
+    # Two LAPIS pictures can both have one catalog work nearest; only the closer one is it.
+    kept = kept.sort_values("closeness", ascending=False).drop_duplicates("artwork_id")
+    return kept.drop(columns="closeness").sort_index()
 
 
 def load_lapis_embeddings() -> tuple[NDArray[np.int64], NDArray[np.float32]]:
