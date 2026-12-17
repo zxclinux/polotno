@@ -34,3 +34,13 @@ def merge_rerank(candidates: Sequence[int], answer: Sequence[int]) -> list[int]:
     allowed, ordered = set(candidates), list(dict.fromkeys(answer))
     head = [i for i in ordered if i in allowed]
     return head + [i for i in candidates if i not in set(head)]
+
+
+def paired_bootstrap(
+    a: Sequence[float], b: Sequence[float], samples: int = 2000, seed: int = 0
+) -> tuple[float, float, float]:
+    """Mean of a - b over people with a 95% bootstrap interval (people resampled together)."""
+    diff = np.asarray(a, dtype=float) - np.asarray(b, dtype=float)
+    rng = np.random.default_rng(seed)
+    means = rng.choice(diff, size=(samples, len(diff))).mean(axis=1)
+    return float(diff.mean()), float(np.quantile(means, 0.025)), float(np.quantile(means, 0.975))

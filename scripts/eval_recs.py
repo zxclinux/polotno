@@ -29,7 +29,14 @@ from scripts.lapis import (
     split_users,
     with_signal,
 )
-from scripts.rec_metrics import merge_rerank, ndcg_at_k, precision_at_k, recall_at_k, summarize
+from scripts.rec_metrics import (
+    merge_rerank,
+    ndcg_at_k,
+    paired_bootstrap,
+    precision_at_k,
+    recall_at_k,
+    summarize,
+)
 from scripts.train_two_tower import MODEL_PATH
 from scripts.two_tower import TwoTower, load
 
@@ -76,8 +83,8 @@ def metrics(
 def user_vector(model: TwoTower, clip: NDArray[np.float32], z: NDArray[np.float32]) -> torch.Tensor:
     with torch.no_grad():
         return model.user(
-            torch.from_numpy(clip).unsqueeze(0),
-            torch.from_numpy(z).unsqueeze(0),
+            torch.from_numpy(np.array(clip)).unsqueeze(0),
+            torch.from_numpy(np.array(z)).unsqueeze(0),
             torch.ones(1, len(z)),
         )
 
@@ -135,7 +142,9 @@ def main(use_agent: bool) -> None:
     lapis_rows: dict[str, list[dict[str, float | None]]] = {}
     per_person: dict[int, dict[str, NDArray]] = {}
     for person, targets in split.test_targets.groupby("participant_id"):
-        seen = split.test_history[split.test_history.participant_id == person]
+        # The history's z and likes come from the history alone, not the hidden ratings.
+        own = split.test_history[split.test_history.participant_id == person]
+        seen = with_signal(own[["participant_id", "image_id", "rating", "artist", "title"]])
         seen_clip = lapis_clip[seen.image_id.map(lapis_row)]
         items = lapis_clip[targets.image_id.map(lapis_row)]
         gains, liked = targets.rating.to_numpy(float), targets.liked.to_numpy(bool)
@@ -161,6 +170,11 @@ def main(use_agent: bool) -> None:
         per_person[int(person)] = {"targets": targets, "tower": tower, "seen": seen}
     print("LAPIS, held-out people:", len(per_person))
     print(pd.DataFrame({k: summarize(v) for k, v in lapis_rows.items()}).T.round(3).to_string())
+    tower_ndcg = [row["NDCG@5"] or 0.0 for row in lapis_rows["Two-Tower"]]
+    for name in ("Популярність (LAPIS)", "Контентний профіль"):
+        other = [row["NDCG@5"] or 0.0 for row in lapis_rows[name]]
+        mean, low, high = paired_bootstrap(tower_ndcg, other)
+        print(f"Two-Tower - {name}, NDCG@5: {mean:+.3f} [{low:+.3f}, {high:+.3f}]")
 
     if use_agent and get_settings().openai_api_key is not None:
         agent = ChatOpenAI(
@@ -199,6 +213,11 @@ def main(use_agent: bool) -> None:
             rows["Two-Tower + агент"].append(metrics(agent_scores, gains, liked, (5, 10)))
         print(f"\nAgent re-ranking, {AGENT_PEOPLE} people ({failures} failures):")
         print(pd.DataFrame({k: summarize(v) for k, v in rows.items()}).T.round(3).to_string())
+        mean, low, high = paired_bootstrap(
+            [row["NDCG@5"] or 0.0 for row in rows["Two-Tower + агент"]],
+            [row["NDCG@5"] or 0.0 for row in rows["Two-Tower"]],
+        )
+        print(f"agent - Two-Tower, NDCG@5: {mean:+.3f} [{low:+.3f}, {high:+.3f}]")
     else:
         print("\nAgent re-ranking skipped")
 
