@@ -182,3 +182,16 @@ async def test_taste_summary_labels_and_recent_likes(
 async def test_agent_role_cannot_read_user_tables(agent_conn: AsyncConnection, table: str) -> None:
     with pytest.raises(DBAPIError, match="permission denied"):
         await agent_conn.execute(text(f"SELECT 1 FROM {table} LIMIT 1"))
+
+
+async def test_artwork_details_without_image_is_not_showable(
+    agent_conn: AsyncConnection, catalog: Catalog, session: AsyncSession
+) -> None:
+    catalog.works[2].image_n = None
+    await session.commit()
+    ctx = context(agent_conn, space(catalog.works))
+
+    details = await artwork_details(ctx, catalog.works[2].id)
+
+    assert details is not None and details["has_image"] is False
+    assert catalog.works[2].id not in ctx.seen

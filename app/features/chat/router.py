@@ -143,7 +143,7 @@ async def _submit(
     text: str,
 ) -> Response:
     chat = await _chat(session, user, conversation_id) if conversation_id is not None else None
-    text = text.strip()
+    text = text.replace("\r\n", "\n").strip()
     if not text:
         return await _page(request, session, user, chat, "empty")
     if len(text) > MAX_MESSAGE:

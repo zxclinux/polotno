@@ -151,7 +151,6 @@ async def main() -> None:
                     "profile fit": profile_fit(shown_match, list(candidates.values()))
                     if case.kind == "advice"
                     else None,
-                    "off topic": turn.reply.off_topic if case.kind == "offtopic" else None,
                     "cards": len(turn.shown),
                     "seconds": seconds,
                 }

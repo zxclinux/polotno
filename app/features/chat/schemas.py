@@ -18,10 +18,6 @@ class CuratorReply(BaseModel):
     suggest_tests: bool = Field(
         default=False, description="True when the user asks for a quiz or test"
     )
-    off_topic: bool = Field(
-        default=False,
-        description="Must be true whenever you declined any part of the request as not about art",
-    )
 
 
 class MessageIn(BaseModel):

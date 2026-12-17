@@ -228,3 +228,12 @@ async def test_chat_page_loads_module_and_has_contract(client: AsyncClient, cura
     assert re.search(r'data-thread role="log" aria-live="polite"', page)
     assert re.search(r'<details class="chat-drawer" open data-drawer>', page)
     assert "<template data-history-item>" in page
+
+
+async def test_form_message_keeps_paragraphs(client: AsyncClient, curator: Reply) -> None:
+    await join(client)
+
+    response = await client.post("/chat", data={"message": "Перший\r\n\r\nДругий"})
+    page = (await client.get(response.headers["location"])).text
+
+    assert "<p>Перший</p><p>Другий</p>" in page

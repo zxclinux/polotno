@@ -92,15 +92,3 @@ def test_default_chat_model_without_key_is_unavailable() -> None:
     assert get_settings().openai_api_key is None
     with pytest.raises(ChatUnavailableError):
         default_chat_model()
-
-
-async def test_turn_reports_off_topic(agent_conn: AsyncConnection, catalog: Catalog) -> None:
-    model = scripted(
-        ("CuratorReply", {"text": "Я тут про мистецтво. Повернімося до нього?", "off_topic": True})
-    )
-
-    result = await run_turn(
-        model, context(agent_conn, catalog), [], "Що таке SQL injection?", set()
-    )
-
-    assert result.reply.off_topic is True and result.shown == []

@@ -147,7 +147,8 @@ async def artwork_details(ctx: ChatContext, artwork_id: int) -> dict[str, Any] |
     ).first()
     if row is None:
         return None
-    ctx.seen.add(row.id)
+    if row.image_n is not None:
+        ctx.seen.add(row.id)
     years = "-".join(str(y) for y in (row.birth_year, row.death_year) if y is not None)
     return {
         "artwork_id": row.id,

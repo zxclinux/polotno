@@ -253,3 +253,29 @@ async def test_missing_artwork_is_skipped(session: AsyncSession, state: State) -
 
     assert sent.reply.artwork_ids == [1_999_999_999]
     assert sent.artworks == []
+
+
+async def test_failed_reads_after_saving_keep_the_conversation(
+    session: AsyncSession, state: State
+) -> None:
+    from sqlalchemy.exc import OperationalError
+
+    user = await member(session)
+    use(state, scripted(("CuratorReply", {"text": "Так."})))
+    popularity = state.popularity
+
+    class Broken:
+        @property
+        def ids(self) -> object:
+            raise OperationalError("SELECT", {}, Exception("connection lost"))
+
+    state.popularity = Broken()
+    try:
+        with pytest.raises(ChatUnavailableError) as raised:
+            await send(session, state, user, None, "Привіт")
+    finally:
+        state.popularity = popularity
+
+    assert raised.value.conversation_id is not None
+    stored = await messages(session, raised.value.conversation_id)
+    assert [m.role for m in stored] == ["user"]

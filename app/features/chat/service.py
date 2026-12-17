@@ -125,6 +125,7 @@ async def send(
     session.add(ChatMessage(conversation_id=chat.id, user_id=user.id, role="user", content=message))
     chat.updated_at = datetime.now(UTC)
     await session.commit()
+    chat_id = chat.id
 
     if state.agent_engine is None:
         raise ChatUnavailableError(chat.id)
@@ -134,16 +135,17 @@ async def send(
         raise ChatUnavailableError(chat.id) from error
 
     known = {i for m in earlier for i in m.artwork_ids}
-    titles = {
-        work.id: f"{work.title}, {work.artist.display_name}"
-        for work in await artworks_by_ids(session, sorted(known))
-    }
-    reactions = await all_reactions(session, user.id)
-    embeddings = state.embeddings
-    taste = taste_from(user, reactions, embeddings, state.taste_vectors)
-    scores = ranking_scores(embeddings, taste, await popularity_now(session, state.popularity))
-    summary = await taste_summary(session, user, reactions)
     try:
+        titles = {
+            work.id: f"{work.title}, {work.artist.display_name}"
+            for work in await artworks_by_ids(session, sorted(known))
+        }
+        reactions = await all_reactions(session, user.id)
+        embeddings = state.embeddings
+        taste = taste_from(user, reactions, embeddings, state.taste_vectors)
+        popularity = await popularity_now(session, state.popularity)
+        scores = ranking_scores(embeddings, taste, popularity)
+        summary = await taste_summary(session, user, reactions)
         async with state.agent_engine.connect() as conn:
             if state.fame is None:
                 state.fame = await artist_fame(conn, state.popularity)
@@ -157,7 +159,8 @@ async def send(
             )
             turn = await run_turn(model, ctx, history_for(earlier, titles), message, known)
     except AGENT_FAILURES as error:
-        raise ChatUnavailableError(chat.id) from error
+        await session.rollback()
+        raise ChatUnavailableError(chat_id) from error
 
     reply = ChatMessage(
         conversation_id=chat.id,
