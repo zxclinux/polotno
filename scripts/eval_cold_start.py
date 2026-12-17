@@ -5,7 +5,7 @@ survey popularity and random order.
     uv run python -m scripts.eval_cold_start
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 
 import numpy as np
 import pandas as pd
@@ -15,16 +15,10 @@ from app.ml.embeddings import Embeddings, load_embeddings
 from app.ml.popularity import Popularity, load_popularity
 from app.ml.similarity import rows_of
 from app.ml.taste import Vector, base_vector, load_taste_vectors
+from scripts.rec_metrics import ndcg_at_k
 
 K = 5
 PERMUTATIONS = 1000
-
-
-def ndcg_at_k(ratings_in_ranked_order: Sequence[float], k: int) -> float:
-    gains = np.asarray(ratings_in_ranked_order, dtype=float)
-    discounts = 1 / np.log2(np.arange(2, k + 2))
-    ideal = np.sort(gains)[::-1][:k] @ discounts[: min(k, len(gains))]
-    return float(gains[:k] @ discounts[: min(k, len(gains))] / ideal)
 
 
 def _metrics(scores: np.ndarray, ratings: np.ndarray) -> tuple[float, float]:

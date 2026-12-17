@@ -1329,6 +1329,7 @@ dev = [
 ]
 scripts = [
     { name = "boto3" },
+    { name = "huggingface-hub" },
     { name = "pandas" },
     { name = "pandas-stubs" },
     { name = "pillow" },
@@ -1368,6 +1369,7 @@ dev = [
 ]
 scripts = [
     { name = "boto3", specifier = ">=1.35" },
+    { name = "huggingface-hub", specifier = ">=2.7.0" },
     { name = "pandas", specifier = ">=2.2" },
     { name = "pandas-stubs", specifier = ">=2.2" },
     { name = "pillow", specifier = ">=11.0" },
