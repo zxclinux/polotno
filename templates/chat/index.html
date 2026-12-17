@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "chat/_message.html" import bubble %}
+{% from "brand.html" import brand with context %}
 {% block title %}{% if chat %}{{ chat.title }} · {% endif %}Чат · Polotno{% endblock %}
 {% block body_attrs %} class="chat-body"{% endblock %}
 {% block footer %}{% endblock %}
@@ -23,10 +24,11 @@
     <div class="chat-thread" data-thread role="log" aria-live="polite" data-image-base="{{ (0 | image_url("thumb")).rsplit("/thumb/", 1)[0] }}">
       {% if not thread %}
       <div class="chat-hello">
+        {{ brand("brand chat-brand") }}
         <p class="eyebrow">Агент-куратор</p>
         <h1 class="h-sec">Запитай про мистецтво</h1>
+        <p class="chat-lead">Пораджу твори під твій смак, поясню стиль чи епоху або підберу щось за описом.</p>
       </div>
-      {{ bubble("assistant", "Вітаю! Я куратор Polotno. Можу порадити твори під твій смак, пояснити стиль чи епоху або підібрати щось за описом. Що цікавить?") }}
       {% endif %}
       {% for message, works in thread %}
       {{ bubble(message.role, message.content, user.name | initials, works, message.suggest_tests) }}
@@ -44,7 +46,7 @@
       <form class="chat-composer" method="post" action="{{ '/chat/%d' % chat.id if chat else '/chat' }}" data-chat data-conversation="{{ chat.id if chat else '' }}" data-initials="{{ user.name | initials }}">
         <label class="visually-hidden" for="chat-message">Повідомлення куратору</label>
         <textarea id="chat-message" name="message" rows="1" maxlength="1000" placeholder="Напиши повідомлення…" required{% if problem %} aria-describedby="chat-problem"{% endif %}>{{ text }}</textarea>
-        <button class="btn btn-primary" type="submit"><span>Надіслати</span></button>
+        <button class="btn btn-primary chat-send" type="submit" aria-label="Надіслати" title="Надіслати">{{ icon("arrow-up") }}</button>
       </form>
       {% else %}
       <p class="chat-off">Куратор тимчасово недоступний. Розмови збережено — повертайся пізніше.</p>
