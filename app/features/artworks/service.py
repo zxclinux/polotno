@@ -237,3 +237,21 @@ async def like_counts(session: AsyncSession, artwork_ids: Sequence[int]) -> dict
         .group_by(Reaction.artwork_id)
     )
     return {artwork_id: count for artwork_id, count in rows.all()}
+
+
+async def liked_page(session: AsyncSession, user_id: int, page: int) -> CatalogPage:
+    """The person's liked works, most recently liked first."""
+    mine = (Reaction.user_id == user_id) & (Reaction.value == "like")
+    total = await session.scalar(select(func.count()).select_from(Reaction).where(mine)) or 0
+    pages = max(ceil(total / PAGE_SIZE), 1)
+    page = min(max(page, 1), pages)
+    rows = await session.scalars(
+        select(Artwork)
+        .join(Reaction, Reaction.artwork_id == Artwork.id)
+        .options(selectinload(Artwork.artist))
+        .where(mine)
+        .order_by(Reaction.updated_at.desc(), Artwork.id)
+        .offset((page - 1) * PAGE_SIZE)
+        .limit(PAGE_SIZE)
+    )
+    return CatalogPage(list(rows), total, page, pages, {})

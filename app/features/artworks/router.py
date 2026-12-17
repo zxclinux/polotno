@@ -33,6 +33,7 @@ from app.features.artworks.service import (
     artworks_by_ids,
     catalog,
     like_counts,
+    liked_page,
     reactions_for,
     record_view,
     same_artist,
@@ -131,6 +132,26 @@ async def catalog_page(
         "catalog_url": partial(catalog_link, query, default_sort),
     }
     return templates.TemplateResponse(request, "artworks/catalog.html", context)
+
+
+@router.get("/liked", response_class=HTMLResponse)
+async def liked_works(
+    request: Request,
+    user: OnboardedUser,
+    session: Session,
+    page: Annotated[int, Query(ge=1, le=10_000)] = 1,
+) -> HTMLResponse:
+    liked = await liked_page(session, user.id, page)
+    ids = [work.id for work in liked.items]
+    context = {
+        "user": user,
+        "active": None,
+        "page": liked,
+        "reactions": {i: "like" for i in ids},
+        "likes": await like_counts(session, ids),
+        "catalog_url": lambda page: f"/liked?page={page}",
+    }
+    return templates.TemplateResponse(request, "artworks/liked.html", context)
 
 
 @router.get("/artworks/{artwork_id:int}", response_class=HTMLResponse)

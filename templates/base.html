@@ -22,7 +22,8 @@
         <details class="acct-menu">
           <summary class="avatar" aria-label="Акаунт: {{ user.name }}">{{ user.name | initials }}</summary>
           <div class="acct-pop">
-            <a class="acct-out" href="/onboarding">Мої вподобання</a>
+            <a class="acct-out" href="/liked">Вподобані твори</a>
+            <a class="acct-out" href="/onboarding">Налаштувати смак</a>
             <form method="post" action="/logout">
               <button class="acct-out" type="submit">Вийти</button>
             </form>
@@ -45,7 +46,8 @@
       </nav>
       <nav class="foot-col" aria-label="Акаунт">
         <h2>Акаунт</h2>
-        <a href="/onboarding">Мої вподобання</a>
+        <a href="/liked">Вподобані твори</a>
+        <a href="/onboarding">Налаштувати смак</a>
       </nav>
       <div class="foot-col">
         <h2>Дані</h2>

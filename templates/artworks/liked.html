@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "artworks/_card.html" import card %}
+{% from "artworks/_pagination.html" import pager with context %}
+{% block title %}Вподобані твори · Polotno{% endblock %}
+{% block content %}
+<section class="hero hero-compact" aria-labelledby="hero-title">
+  <div class="hero-in">
+    <p class="eyebrow">{{ page.total | thousands }} {{ plural_uk(page.total, ("твір", "твори", "творів")) }}</p>
+    <h1 id="hero-title">Вподобані твори</h1>
+  </div>
+</section>
+
+<section class="sec wrap" aria-label="Вподобані твори">
+  {% if page.total %}
+  <div class="grid">
+    {% for work in page.items %}
+    {{ card(work, reactions.get(work.id), loop.index0, likes=likes.get(work.id, 0)) }}
+    {% endfor %}
+  </div>
+  {{ pager(page) }}
+  {% else %}
+  <div class="empty">
+    <p>Тут з'являться твори, які тобі сподобаються</p>
+    <a href="/catalog">До каталогу</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', path='js/catalog.js').path }}"></script>{% endblock %}
