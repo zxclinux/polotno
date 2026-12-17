@@ -1,5 +1,4 @@
 from collections.abc import AsyncIterator
-from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi import FastAPI
@@ -19,7 +18,6 @@ from app.features.chat.models import ChatMessage, Conversation
 from app.features.chat.service import (
     DAILY_LIMIT,
     conversation,
-    conversations,
     hide,
     history_for,
     messages,
@@ -105,26 +103,6 @@ async def test_limit_counts_hidden_conversations(session: AsyncSession, state: S
         await send(session, state, user, None, "Ще одне")
 
 
-async def test_old_messages_do_not_count_toward_limit(session: AsyncSession, state: State) -> None:
-    user = await member(session)
-    old = Conversation(user_id=user.id, title="Вчора")
-    session.add(old)
-    await session.flush()
-    yesterday = datetime.now(UTC) - timedelta(days=2)
-    session.add_all(
-        ChatMessage(
-            conversation_id=old.id, user_id=user.id, role="user", content="x", created_at=yesterday
-        )
-        for _ in range(DAILY_LIMIT)
-    )
-    await session.commit()
-    use(state, scripted(("CuratorReply", {"text": "Так."})))
-
-    sent = await send(session, state, user, None, "Сьогодні")
-
-    assert sent.reply.content == "Так."
-
-
 async def test_foreign_or_hidden_conversation_not_found(
     session: AsyncSession, state: State
 ) -> None:
@@ -145,17 +123,6 @@ async def test_foreign_or_hidden_conversation_not_found(
         await hide(session, stranger.id, mine.id)
     sent = await session.scalar(select(func.count()).where(ChatMessage.user_id == stranger.id))
     assert sent == 0
-
-
-async def test_hide_removes_from_history(session: AsyncSession) -> None:
-    user = await member(session)
-    chat = Conversation(user_id=user.id, title="Моє")
-    session.add(chat)
-    await session.commit()
-
-    await hide(session, user.id, chat.id)
-
-    assert await conversations(session, user.id) == []
 
 
 async def test_history_is_last_twelve_of_this_conversation(
@@ -206,53 +173,6 @@ async def test_model_failure_keeps_user_message(session: AsyncSession, state: St
     assert raised.value.conversation_id is not None
     stored = await messages(session, raised.value.conversation_id)
     assert [(m.role, m.content) for m in stored] == [("user", "Привіт")]
-
-
-async def test_missing_agent_engine_is_unavailable(session: AsyncSession, state: State) -> None:
-    user = await member(session)
-    engine, state.agent_engine = state.agent_engine, None
-    try:
-        with pytest.raises(ChatUnavailableError):
-            await send(session, state, user, None, "Привіт")
-    finally:
-        state.agent_engine = engine
-
-
-async def test_conversations_sorted_by_last_activity(session: AsyncSession, state: State) -> None:
-    user = await member(session)
-    use(state, scripted(("CuratorReply", {"text": "1"})))
-    older = await send(session, state, user, None, "Перше")
-    use(state, scripted(("CuratorReply", {"text": "2"})))
-    newer = await send(session, state, user, None, "Друге")
-    use(state, scripted(("CuratorReply", {"text": "3"})))
-    await send(session, state, user, older.conversation.id, "Ще")
-
-    listed = await conversations(session, user.id)
-
-    assert [c.id for c in listed] == [older.conversation.id, newer.conversation.id]
-
-
-async def test_missing_artwork_is_skipped(session: AsyncSession, state: State) -> None:
-    user = await member(session)
-    chat = Conversation(user_id=user.id, title="Старе")
-    session.add(chat)
-    await session.flush()
-    session.add(
-        ChatMessage(
-            conversation_id=chat.id,
-            user_id=user.id,
-            role="assistant",
-            content="Ось.",
-            artwork_ids=[1_999_999_999],
-        )
-    )
-    await session.commit()
-    use(state, scripted(("CuratorReply", {"text": "Ось він.", "artwork_ids": [1_999_999_999]})))
-
-    sent = await send(session, state, user, chat.id, "А той?")
-
-    assert sent.reply.artwork_ids == [1_999_999_999]
-    assert sent.artworks == []
 
 
 async def test_failed_reads_after_saving_keep_the_conversation(

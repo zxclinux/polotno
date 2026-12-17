@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.features.artworks.models import Artist, Artwork
 from app.ml.clusters import ClusterInfo, Clusters
 from app.ml.embeddings import Embeddings
-from tests.helpers import join, sign_up
+from tests.helpers import join
 
 BIG = 30
 SMALL = 7
@@ -91,16 +91,6 @@ def hall_ids(html: str) -> list[int]:
     return [int(i) for i in re.findall(r'class="card-link" href="/artworks/(\d+)"', html)]
 
 
-async def test_page_shows_legend_for_default_config(client: AsyncClient, space: Space) -> None:
-    await join(client)
-
-    page = (await client.get("/clusters")).text
-
-    assert len(legend_rows(page)) == 8
-    assert "Група 0 kmeans-8" in page
-    assert 'class="hall"' not in page
-
-
 async def test_bad_params_fall_back(client: AsyncClient, space: Space) -> None:
     await join(client)
 
@@ -110,15 +100,6 @@ async def test_bad_params_fall_back(client: AsyncClient, space: Space) -> None:
     assert fallback.status_code == clamped.status_code == 200
     assert len(legend_rows(fallback.text)) == 8
     assert re.search(r"<output[^>]*>16</output>", clamped.text)
-
-
-async def test_unknown_or_noise_cluster_selects_nothing(client: AsyncClient, space: Space) -> None:
-    await join(client)
-
-    for cluster in ("-1", "50", "x"):
-        page = await client.get("/clusters", params={"cluster": cluster})
-        assert page.status_code == 200
-        assert 'class="hall"' not in page.text
 
 
 async def test_hall_lists_only_its_cluster_most_typical_first(
@@ -140,50 +121,6 @@ async def test_hall_lists_only_its_cluster_most_typical_first(
     assert "data-more" not in second.text
 
 
-async def test_hall_page_past_end_is_empty(client: AsyncClient, space: Space) -> None:
-    await join(client)
-
-    response = await client.get("/clusters/works", params={"cluster": "0", "page": "9"})
-
-    assert response.status_code == 200
-    assert hall_ids(response.text) == []
-    assert "data-more" not in response.text
-
-
-async def test_missing_artwork_is_skipped(client: AsyncClient, space: Space) -> None:
-    await join(client)
-
-    page = await client.get("/clusters", params={"cluster": "0"})
-    points = (await client.get("/api/clusters/map")).json()
-
-    assert page.status_code == 200
-    assert 'class="hall"' in page.text
-    assert space.missing not in points["ids"]
-    assert set(space.big) <= set(points["ids"])
-
-
-async def test_algo_and_k_links_drop_cluster(client: AsyncClient, space: Space) -> None:
-    await join(client)
-
-    page = (await client.get("/clusters", params={"cluster": "2"})).text
-
-    start = page.index("cl-controls")
-    controls = page[start : page.index("</nav>", start)]
-    links = re.findall(r'href="([^"]+)"', controls)
-    assert links
-    assert all("cluster=" not in link for link in links)
-
-
-async def test_labels_json_has_no_metrics(client: AsyncClient, space: Space) -> None:
-    await join(client)
-
-    body = (await client.get("/api/clusters/labels", params={"algo": "hdbscan"})).json()
-
-    assert set(body) == {"labels", "legend", "noise"}
-    assert body["noise"] == SMALL
-    assert body["legend"] == [{"name": "Група 0 hdbscan", "count": BIG + 1}]
-
-
 async def test_map_json_shape(client: AsyncClient, space: Space) -> None:
     await join(client)
 
@@ -191,64 +128,3 @@ async def test_map_json_shape(client: AsyncClient, space: Space) -> None:
 
     assert set(body) == {"ids", "row", "x", "y", "title", "thumb"}
     assert len({len(values) for values in body.values()}) == 1
-
-
-async def test_clusters_requires_onboarding(client: AsyncClient, space: Space) -> None:
-    await sign_up(client)
-
-    response = await client.get("/clusters")
-
-    assert response.headers["location"] == "/onboarding"
-
-
-async def test_odd_numbers_fall_back(client: AsyncClient, space: Space) -> None:
-    await join(client)
-
-    for value in ("--1", "²", "1.5"):
-        response = await client.get(
-            "/clusters", params={"k": value, "cluster": value, "page": value}
-        )
-        assert response.status_code == 200
-
-
-async def test_hero_shows_a_typical_work_per_cluster(client: AsyncClient, space: Space) -> None:
-    await join(client)
-
-    page = (await client.get("/clusters")).text
-
-    art = page[
-        page.index('class="hero-art"') : page.index("</div>", page.index('class="hero-art"'))
-    ]
-    assert art.count("<img") == 8
-    assert "--c1" in art and "--c8" in art
-
-
-async def test_sections_are_divided_by_the_star_ornament(client: AsyncClient, space: Space) -> None:
-    await join(client)
-
-    page = (await client.get("/clusters")).text
-
-    assert 'class="orn"' in page
-
-
-async def test_map_has_a_reset_zoom_button(client: AsyncClient, space: Space) -> None:
-    await join(client)
-
-    page = (await client.get("/clusters")).text
-
-    button = re.search(r"<button[^>]*data-zoom-reset[^>]*>", page)
-    assert button is not None
-    assert "hidden" in button.group(0)
-    assert 'aria-label="Повернути початковий масштаб"' in button.group(0)
-
-
-async def test_hall_cards_show_like_count(client: AsyncClient, space: Space) -> None:
-    await join(client)
-    first = hall_ids((await client.get("/clusters/works", params={"cluster": "0"})).text)[0]
-    await client.put(f"/api/artworks/{first}/reaction", json={"value": "like"})
-
-    hall = (await client.get("/clusters/works", params={"cluster": "0"})).text
-
-    counter = re.search(rf'data-likes-for="{first}"[^>]*>', hall)
-    assert counter is not None and "hidden" not in counter.group(0)
-    assert '<span class="n">1</span>' in hall

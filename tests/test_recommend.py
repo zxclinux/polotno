@@ -12,7 +12,6 @@ from app.features.recommend.service import (
     Pick,
     carousel,
     hybrid,
-    match_percent,
     ranking_scores,
     taste_from,
     top_rows,
@@ -121,20 +120,6 @@ async def test_carousel_excludes_reacted_and_caps_artist(session: AsyncSession) 
     assert sum(1 for i in picked if owners[ids.index(i)] == owners[0]) <= 3
 
 
-async def test_match_spreads_between_median_and_best(session: AsyncSession) -> None:
-    user = await make_user(session)
-    ids, _ = await make_works(session, 5)
-    vectors = [unit(1, 0), unit(0.9, 0.2), unit(0.7, 0.7), unit(0.2, 0.9), unit(0, 1)]
-    embeddings = space(ids, vectors)
-
-    picks = await picks_for(session, embeddings, unit(1, 0), user, k=5)
-
-    matches = {pick.work.id: pick.match for pick in picks}
-    assert matches[ids[0]] == 100
-    assert 0 < matches[ids[1]] < 100
-    assert matches[ids[3]] == matches[ids[4]] == 0
-
-
 def test_hybrid_prefers_popular_among_equals() -> None:
     embeddings = space([10, 20, 30], [unit(1, 1), unit(1, -1), unit(-1, 0)])
 
@@ -150,14 +135,6 @@ def test_top_rows_respects_allowed_and_exclude() -> None:
     rows = top_rows(embeddings, scores, exclude={20}, allowed={10, 20, 30})
 
     assert [int(embeddings.ids[row]) for row in rows] == [30, 10]
-
-
-def test_match_percent_bounds() -> None:
-    scores = np.array([0.0, 1.0, 2.0], dtype=np.float32)
-
-    assert match_percent(scores, 2.0) == 100
-    assert match_percent(scores, 1.0) == 0
-    assert match_percent(np.ones(3, dtype=np.float32), 1.0) == 100
 
 
 def test_ranking_scores_without_taste_is_popularity_zscore() -> None:

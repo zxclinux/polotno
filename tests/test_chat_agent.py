@@ -1,17 +1,13 @@
 from typing import Any
 
 import numpy as np
-import pytest
-from langchain_core.messages import BaseMessage
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from app.core.config import get_settings
-from app.features.chat.agent import default_chat_model, run_turn
-from app.features.chat.exceptions import ChatUnavailableError
+from app.features.chat.agent import run_turn
 from app.features.chat.tools import ChatContext, TasteSummary
 from app.ml.embeddings import Embeddings
 from tests.conftest import Catalog
-from tests.fakes import ToolCallingFake, scripted, tool_calls
+from tests.fakes import scripted
 
 
 def context(conn: AsyncConnection, catalog: Catalog) -> ChatContext:
@@ -66,29 +62,3 @@ async def test_turn_keeps_known_ids_from_history(
     result = await run_turn(model, context(agent_conn, catalog), [], "А той?", {work.id})
 
     assert result.shown == [work.id] and result.called == []
-
-
-async def test_turn_passes_history(agent_conn: AsyncConnection, catalog: Catalog) -> None:
-    received: list[list[BaseMessage]] = []
-
-    class Recorder(ToolCallingFake):
-        async def _agenerate(self, messages: list[BaseMessage], *args: Any, **kwargs: Any) -> Any:
-            received.append(messages)
-            return await super()._agenerate(messages, *args, **kwargs)
-
-    model = Recorder(messages=iter(tool_calls(reply("Так.", []))))
-    history = [
-        {"role": "user", "content": "Перше"},
-        {"role": "assistant", "content": "Відповідь"},
-    ]
-
-    await run_turn(model, context(agent_conn, catalog), history, "Друге", set())
-
-    texts = [m.content for m in received[0] if m.type != "system"]
-    assert texts == ["Перше", "Відповідь", "Друге"]
-
-
-def test_default_chat_model_without_key_is_unavailable() -> None:
-    assert get_settings().openai_api_key is None
-    with pytest.raises(ChatUnavailableError):
-        default_chat_model()

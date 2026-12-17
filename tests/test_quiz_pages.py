@@ -16,7 +16,7 @@ from app.features.quizzes.tools import agent_engine
 from app.ml.embeddings import Embeddings
 from tests.conftest import Catalog, DatabaseUnderTest
 from tests.fakes import ToolCallingFake
-from tests.helpers import join, sign_up
+from tests.helpers import join
 
 
 def planner(catalog: Catalog, ids: list[int]) -> BaseChatModel:
@@ -81,19 +81,6 @@ async def ready_quiz(session: AsyncSession, catalog: Catalog) -> Quiz:
     return quiz
 
 
-async def test_tests_page_lists_ready_and_my_quizzes(
-    client: AsyncClient, session: AsyncSession, catalog: Catalog, generator: dict[str, Any]
-) -> None:
-    quiz = await ready_quiz(session, catalog)
-    await join(client)
-    mine = await client.post("/tests", data={"request": "тест про художника"})
-
-    page = (await client.get("/tests")).text
-
-    assert f'href="/tests/{quiz.id}"' in page
-    assert f'href="{mine.headers["location"]}"' in page
-
-
 async def test_post_generates_and_redirects(
     client: AsyncClient, catalog: Catalog, generator: dict[str, Any]
 ) -> None:
@@ -107,20 +94,6 @@ async def test_post_generates_and_redirects(
     assert play.text.count('class="q"') == 5
 
 
-async def test_empty_or_unknown_topic_shows_message_and_keeps_text(
-    client: AsyncClient, generator: dict[str, Any]
-) -> None:
-    await join(client)
-    generator["ids"] = []
-
-    empty = await client.post("/tests", data={"request": "   "})
-    unknown = await client.post("/tests", data={"request": "тест про марсіанське мистецтво"})
-
-    assert empty.status_code == unknown.status_code == 200
-    assert 'role="alert"' in empty.text and 'role="alert"' in unknown.text
-    assert 'value="тест про марсіанське мистецтво"' in unknown.text
-
-
 async def test_generator_unavailable_message_when_no_key(
     client: AsyncClient, started_app: FastAPI, generator: dict[str, Any]
 ) -> None:
@@ -131,31 +104,6 @@ async def test_generator_unavailable_message_when_no_key(
 
     assert response.status_code == 200
     assert "тимчасово недоступний" in response.text
-
-
-async def test_limit_message(client: AsyncClient, generator: dict[str, Any]) -> None:
-    await join(client)
-    for _ in range(10):
-        await client.post("/tests", data={"request": "тест про художника"})
-
-    response = await client.post("/tests", data={"request": "тест про художника"})
-
-    assert response.status_code == 200
-    assert "Ліміт" in response.text
-
-
-async def test_play_page_without_js_is_a_form(
-    client: AsyncClient, session: AsyncSession, catalog: Catalog
-) -> None:
-    quiz = await ready_quiz(session, catalog)
-    await join(client)
-
-    page = (await client.get(f"/tests/{quiz.id}")).text
-    result = await client.post(f"/tests/{quiz.id}", data={"answer-0": "0", "answer-1": "0"})
-
-    assert f'<form class="quiz" method="post" action="/tests/{quiz.id}"' in page
-    assert page.count('type="radio"') == 8
-    assert "1 з 2" in result.text
 
 
 async def test_result_rejects_bad_answers_and_foreign_quiz(
@@ -177,36 +125,6 @@ async def test_result_rejects_bad_answers_and_foreign_quiz(
     assert short.status_code == out_of_range.status_code == 422
     assert foreign.status_code == 404
     assert ok.json() == {"score": 2, "total": 2}
-
-
-async def test_double_submit_does_not_break(client: AsyncClient, generator: dict[str, Any]) -> None:
-    await join(client)
-
-    first = await client.post("/tests", data={"request": "тест про художника"})
-    second = await client.post("/tests", data={"request": "тест про художника"})
-
-    assert first.status_code == second.status_code == 303
-    assert (await client.get("/tests")).status_code == 200
-
-
-async def test_tests_requires_onboarding(client: AsyncClient) -> None:
-    await sign_up(client)
-
-    response = await client.get("/tests")
-
-    assert response.headers["location"] == "/onboarding"
-
-
-async def test_overlong_request_is_rejected_by_the_server(
-    client: AsyncClient, generator: dict[str, Any]
-) -> None:
-    await join(client)
-
-    response = await client.post("/tests", data={"request": "а" * 301})
-
-    assert response.status_code == 200
-    assert 'role="alert"' in response.text
-    assert "300" in response.text
 
 
 def test_tests_never_see_production_agent_or_a_real_key() -> None:

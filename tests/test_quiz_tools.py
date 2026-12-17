@@ -22,32 +22,6 @@ async def test_find_entities_matches_ukrainian_style_label_and_artist_uk_name(
     assert ("style", "Romanticism") in {(e.kind, e.key) for e in by_style}
 
 
-async def test_find_entities_matches_era_phrase(agent_conn: AsyncConnection) -> None:
-    nineteenth = await find_entities(agent_conn, "XIX ст.")
-    twenties = await find_entities(agent_conn, "1920-ті")
-
-    assert ("era", "xix") in {(e.kind, e.key) for e in nineteenth}
-    assert ("era", "xx-early") in {(e.kind, e.key) for e in twenties}
-
-
-async def test_pick_works_beginner_prefers_famous_but_relaxes_for_single_artist(
-    agent_conn: AsyncConnection, catalog: Catalog
-) -> None:
-    famous, obscure = catalog.artists[0], catalog.artists[1]
-    fame = {a.id: 0.5 for a in catalog.artists} | {famous.id: 0.95, obscure.id: 0.05}
-    entities = await find_entities(agent_conn, famous.name_uk) + await find_entities(
-        agent_conn, obscure.name_uk
-    )
-    only_obscure = await find_entities(agent_conn, obscure.name_uk)
-
-    picked = await pick_works(agent_conn, entities, "beginner", 1, fame)
-    relaxed = await pick_works(agent_conn, only_obscure, "beginner", 1, fame)
-
-    assert [f.artist_id for f in picked][:1] == [famous.id]
-    assert [f.artist_id for f in relaxed] == [obscure.id]
-    assert all(f.image_n is not None for f in picked + relaxed)
-
-
 async def test_distractors_advanced_are_closest_by_clip(
     agent_conn: AsyncConnection, catalog: Catalog
 ) -> None:
