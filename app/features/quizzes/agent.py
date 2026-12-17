@@ -50,7 +50,7 @@ def _known(kind: EntityKind, key: str) -> bool:
     return key in ERAS
 
 
-def _entities(keys: list[str]) -> list[Entity]:
+def parse_entities(keys: list[str]) -> list[Entity]:
     """Entities named by the model; keys the catalog doesn't know are dropped."""
     entities = []
     for key in keys:
@@ -74,7 +74,7 @@ def build_tools(ctx: ToolContext) -> list[BaseTool]:
 
         Returns artwork_id, title, artist, style and era for each candidate.
         """
-        facts = await tools.pick_works(ctx.conn, _entities(entities), level, count, ctx.fame)
+        facts = await tools.pick_works(ctx.conn, parse_entities(entities), level, count, ctx.fame)
         return [asdict(fact) for fact in facts]
 
     return [find_entities, pick_works]

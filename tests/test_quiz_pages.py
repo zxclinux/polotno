@@ -1,5 +1,5 @@
 import re
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator
 from typing import Any
 
 import numpy as np
@@ -7,9 +7,7 @@ import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
 from langchain_core.language_models import BaseChatModel
-from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
-from langchain_core.runnables import Runnable
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.features.quizzes.exceptions import GeneratorUnavailableError
@@ -17,12 +15,8 @@ from app.features.quizzes.models import Quiz
 from app.features.quizzes.tools import agent_engine
 from app.ml.embeddings import Embeddings
 from tests.conftest import Catalog, DatabaseUnderTest
+from tests.fakes import ToolCallingFake
 from tests.helpers import join, sign_up
-
-
-class ToolCallingFake(GenericFakeChatModel):
-    def bind_tools(self, tools: Sequence[Any], **kwargs: Any) -> Runnable[Any, Any]:
-        return self
 
 
 def planner(catalog: Catalog, ids: list[int]) -> BaseChatModel:
