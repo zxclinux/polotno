@@ -4,7 +4,7 @@
 {% include "head.html" %}
   <title>{% block title %}Polotno{% endblock %}</title>
 </head>
-<body>
+<body{% block body_attrs %}{% endblock %}>
   {% from "icons.html" import icon %}
   {% from "brand.html" import brand with context %}
   {% set nav_items = [("catalog", "/catalog", "Каталог"), ("clusters", "/clusters", "Кластери"),
@@ -32,6 +32,7 @@
     </div>
   </header>
   <main class="page">{% block content %}{% endblock %}</main>
+  {% block footer %}
   <footer class="foot">
     <div class="foot-in">
       <div class="foot-about">
@@ -53,6 +54,7 @@
     </div>
     <p class="foot-word" aria-hidden="true">Polotno</p>
   </footer>
+  {% endblock %}
   <nav class="tabbar" aria-label="Розділи">
     {% for key, href, label in nav_items %}
     <a href="{{ href }}"{% if active == key %} aria-current="page"{% endif %}>{{ icon(key) }}<span>{{ label }}</span></a>

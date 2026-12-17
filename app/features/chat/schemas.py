@@ -1,4 +1,6 @@
-from pydantic import BaseModel, Field
+from typing import Annotated
+
+from pydantic import BaseModel, Field, StringConstraints
 
 
 class CuratorReply(BaseModel):
@@ -16,3 +18,33 @@ class CuratorReply(BaseModel):
     suggest_tests: bool = Field(
         default=False, description="True when the user asks for a quiz or test"
     )
+
+
+class MessageIn(BaseModel):
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+    conversation_id: int | None = None
+
+
+class ConversationOut(BaseModel):
+    id: int
+    title: str
+
+
+class ArtworkCard(BaseModel):
+    id: int
+    title: str
+    artist: str
+    year: int | None
+    style: str | None
+    image_n: int | None
+
+
+class ReplyOut(BaseModel):
+    text: str
+    suggest_tests: bool
+    artworks: list[ArtworkCard]
+
+
+class ChatOut(BaseModel):
+    conversation: ConversationOut
+    reply: ReplyOut

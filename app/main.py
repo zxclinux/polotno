@@ -16,6 +16,8 @@ from app.features.auth.cookies import clear_session_cookies
 from app.features.auth.exceptions import NotAuthenticatedError, OnboardingRequiredError
 from app.features.auth.middleware import SessionMiddleware
 from app.features.auth.router import router as auth_router
+from app.features.chat.agent import default_chat_model
+from app.features.chat.router import router as chat_router
 from app.features.clusters.router import router as clusters_router
 from app.features.health.router import router as health_router
 from app.features.onboarding.router import router as onboarding_router
@@ -39,6 +41,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     agent_url = get_settings().agent_database_url
     app.state.agent_engine = agent_engine(agent_url.get_secret_value()) if agent_url else None
     app.state.quiz_model = default_model
+    app.state.chat_model = default_chat_model
     app.state.fame = None
     yield
     if app.state.agent_engine is not None:
@@ -86,6 +89,7 @@ def create_app() -> FastAPI:
     app.include_router(artworks_router)
     app.include_router(clusters_router)
     app.include_router(quizzes_router)
+    app.include_router(chat_router)
     return app
 
 

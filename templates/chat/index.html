@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "chat/_message.html" import bubble %}
+{% block title %}{% if chat %}{{ chat.title }} · {% endif %}Чат · Polotno{% endblock %}
+{% block body_attrs %} class="chat-body"{% endblock %}
+{% block footer %}{% endblock %}
+{% set problems = {
+  "empty": "Напиши повідомлення куратору.",
+  "too_long": "Повідомлення задовге: до 1000 символів.",
+  "limit": "На сьогодні досить: до 50 повідомлень на добу. Повертайся завтра.",
+  "unavailable": "Куратор зараз не відповів, спробуй ще раз.",
+} %}
+{% block content %}
+<div class="chat-app">
+  <aside class="chat-side" aria-label="Історія чатів">
+    <details class="chat-drawer" open data-drawer>
+      <summary class="chat-drawer-toggle">Чати</summary>
+      <div class="chat-hist">{% include "chat/_history.html" %}</div>
+    </details>
+  </aside>
+
+  <section class="chat-main" aria-label="Розмова">
+    {% if chat %}<h1 class="chat-title">{{ chat.title }}</h1>{% endif %}
+    <div class="chat-thread" data-thread role="log" aria-live="polite">
+      {% if not thread %}
+      <div class="chat-hello">
+        <p class="eyebrow">Агент-куратор</p>
+        <h1 class="h-sec">Запитай про мистецтво</h1>
+      </div>
+      {{ bubble("assistant", "Вітаю! Я куратор Polotno. Можу порадити твори під твій смак, пояснити стиль чи епоху або підібрати щось за описом. Що цікавить?") }}
+      {% endif %}
+      {% for message, works in thread %}
+      {{ bubble(message.role, message.content, user.name | initials, works, message.suggest_tests) }}
+      {% endfor %}
+    </div>
+
+    <div class="chat-foot">
+      {% if chips and available %}
+      <form class="chat-chips" method="post" action="/chat" data-suggest>
+        {% for chip in chips %}<button class="chat-chip" type="submit" name="message" value="{{ chip }}" data-chip>{{ chip }}</button>{% endfor %}
+      </form>
+      {% endif %}
+      <p class="field-error chat-problem" id="chat-problem" role="alert"{% if not problem %} hidden{% endif %}>{{ problems[problem] if problem }}</p>
+      {% if available %}
+      <form class="chat-composer" method="post" action="{{ '/chat/%d' % chat.id if chat else '/chat' }}" data-chat data-conversation="{{ chat.id if chat else '' }}" data-initials="{{ user.name | initials }}">
+        <label class="visually-hidden" for="chat-message">Повідомлення куратору</label>
+        <textarea id="chat-message" name="message" rows="1" maxlength="1000" placeholder="Напиши повідомлення…" required{% if problem %} aria-describedby="chat-problem"{% endif %}>{{ text }}</textarea>
+        <button class="btn btn-primary" type="submit"><span>Надіслати</span></button>
+      </form>
+      {% else %}
+      <p class="chat-off">Куратор тимчасово недоступний. Розмови збережено — повертайся пізніше.</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', path='js/chat.js').path }}"></script>{% endblock %}
