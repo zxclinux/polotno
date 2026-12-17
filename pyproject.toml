@@ -34,6 +34,7 @@ dev = [
 ]
 scripts = [
     "boto3>=1.35",
+    "huggingface-hub>=2.7.0",
     "pandas>=2.2",
     "pandas-stubs>=2.2",
     "pillow>=11.0",
@@ -44,6 +45,16 @@ scripts = [
 
 [tool.uv]
 default-groups = ["dev", "scripts"]
+
+# The `ml` extra uses the CUDA build of torch (RTX 50xx needs CUDA 12.8+); CPU-only machines
+# still run it, just slower.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu130", marker = "sys_platform == 'win32' or sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
 
 [tool.ruff]
 line-length = 100
