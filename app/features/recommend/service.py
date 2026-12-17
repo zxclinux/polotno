@@ -11,9 +11,13 @@ from app.ml.embeddings import Embeddings
 from app.ml.popularity import Popularity, blend, zscore
 from app.ml.similarity import rows_of
 from app.ml.taste import Vector, base_vector, mmr, taste_vector
+from app.ml.two_tower import TwoTower, person_vector, scores
 
 CANDIDATES = 200
 POPULARITY_WEIGHT = 0.5
+# From this many reactions the Two-Tower ranks (docs/DATA.md, «Рекомендації (Г3)»).
+TWO_TOWER_FROM = 10
+REACTION_WEIGHT = {"like": 1.0, "dislike": -1.0}
 
 
 @dataclass(frozen=True)
@@ -52,8 +56,33 @@ def hybrid(embeddings: Embeddings, taste: Vector, popularity: Vector) -> Vector:
     return zscore(embeddings.clip @ taste) + POPULARITY_WEIGHT * zscore(popularity)
 
 
-def ranking_scores(embeddings: Embeddings, taste: Vector | None, popularity: Vector) -> Vector:
-    return hybrid(embeddings, taste, popularity) if taste is not None else zscore(popularity)
+def two_tower_scores(model: TwoTower, reactions: Mapping[int, ReactionValue]) -> Vector | None:
+    """Two-Tower scores for the whole catalog once the person has TWO_TOWER_FROM reactions."""
+    if len(reactions) < TWO_TOWER_FROM:
+        return None
+    ids = list(reactions)
+    rows = np.searchsorted(model.ids, ids)
+    known = (rows < len(model.ids)) & (model.ids[np.minimum(rows, len(model.ids) - 1)] == ids)
+    if not known.any():
+        return None
+    weights = np.array([REACTION_WEIGHT[reactions[i]] for i in ids], dtype=np.float32)
+    return scores(model, person_vector(model, rows[known], weights[known]))
+
+
+def personal_scores(
+    embeddings: Embeddings, taste: Vector | None, popularity: Vector, tower: Vector | None
+) -> Vector | None:
+    """Two-Tower + popularity with enough reactions, else the taste hybrid; None without either."""
+    if tower is not None:
+        return zscore(tower) + POPULARITY_WEIGHT * zscore(popularity)
+    return hybrid(embeddings, taste, popularity) if taste is not None else None
+
+
+def ranking_scores(
+    embeddings: Embeddings, taste: Vector | None, popularity: Vector, tower: Vector | None = None
+) -> Vector:
+    personal = personal_scores(embeddings, taste, popularity, tower)
+    return personal if personal is not None else zscore(popularity)
 
 
 def scores_for(embeddings: Embeddings, scores: Vector) -> dict[int, float]:

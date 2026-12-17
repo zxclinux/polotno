@@ -19,7 +19,12 @@ from app.features.chat.models import ChatMessage, Conversation
 from app.features.chat.tools import ChatContext, taste_summary
 from app.features.quizzes.service import AGENT_FAILURES
 from app.features.quizzes.tools import artist_fame
-from app.features.recommend.service import popularity_now, ranking_scores, taste_from
+from app.features.recommend.service import (
+    popularity_now,
+    ranking_scores,
+    taste_from,
+    two_tower_scores,
+)
 
 DAILY_LIMIT = 50
 CONTEXT_MESSAGES = 12
@@ -144,7 +149,8 @@ async def send(
         embeddings = state.embeddings
         taste = taste_from(user, reactions, embeddings, state.taste_vectors)
         popularity = await popularity_now(session, state.popularity)
-        scores = ranking_scores(embeddings, taste, popularity)
+        tower = two_tower_scores(state.two_tower, reactions)
+        scores = ranking_scores(embeddings, taste, popularity, tower)
         summary = await taste_summary(session, user, reactions)
         async with state.agent_engine.connect() as conn:
             if state.fame is None:
