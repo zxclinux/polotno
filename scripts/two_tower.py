@@ -67,7 +67,8 @@ def _pad(
         index[i, : len(r)] = torch.from_numpy(r)
         z[i, : len(r)] = torch.from_numpy(v)
         mask[i, : len(r)] = 1
-    return clip[index], z, mask
+    device = clip.device
+    return clip[index.to(device)], z.to(device), mask.to(device)
 
 
 Half = tuple[NDArray[np.int64], NDArray[np.float32], NDArray[np.int64], NDArray[np.float32]]
@@ -102,7 +103,9 @@ def train(
     Stops when validation loss hasn't improved for PATIENCE epochs; keeps the best weights."""
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
-    matrix = torch.from_numpy(clip)
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    model.to(device)
+    matrix = torch.from_numpy(clip).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
     valid_rng = np.random.default_rng(seed + 1)
     valid_parts = [_halves(p, valid_rng) for p in valid]
@@ -127,6 +130,7 @@ def train(
                 break
     if best_state is not None:
         model.load_state_dict(best_state)
+    model.cpu()
     return log
 
 
