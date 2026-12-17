@@ -52,8 +52,37 @@ def hybrid(embeddings: Embeddings, taste: Vector, popularity: Vector) -> Vector:
     return zscore(embeddings.clip @ taste) + POPULARITY_WEIGHT * zscore(popularity)
 
 
+def ranking_scores(embeddings: Embeddings, taste: Vector | None, popularity: Vector) -> Vector:
+    return hybrid(embeddings, taste, popularity) if taste is not None else zscore(popularity)
+
+
 def scores_for(embeddings: Embeddings, scores: Vector) -> dict[int, float]:
     return dict(zip(embeddings.ids.tolist(), scores.tolist(), strict=True))
+
+
+def top_rows(
+    embeddings: Embeddings,
+    scores: Vector,
+    exclude: Collection[int],
+    allowed: Collection[int] | None = None,
+    n: int = CANDIDATES,
+) -> list[int]:
+    skipped, kept = set(exclude), set(allowed) if allowed is not None else None
+    rows = []
+    for row in np.argsort(-scores):
+        artwork_id = int(embeddings.ids[row])
+        if artwork_id in skipped or (kept is not None and artwork_id not in kept):
+            continue
+        rows.append(int(row))
+        if len(rows) == n:
+            break
+    return rows
+
+
+def match_percent(scores: Vector, value: float) -> int:
+    median, best = float(np.median(scores)), float(scores.max())
+    span = best - median
+    return int(np.clip(round(100 * (value - median) / span), 0, 100)) if span > 0 else 100
 
 
 async def carousel(
@@ -63,9 +92,7 @@ async def carousel(
     exclude: Collection[int],
     k: int = 20,
 ) -> list[Pick]:
-    reacted = set(exclude)
-    ranked = [int(row) for row in np.argsort(-scores)]
-    rows = [row for row in ranked if int(embeddings.ids[row]) not in reacted][:CANDIDATES]
+    rows = top_rows(embeddings, scores, exclude)
     works = {
         work.id: work
         for work in await artworks_by_ids(session, [int(embeddings.ids[row]) for row in rows])
@@ -73,14 +100,7 @@ async def carousel(
     rows = [row for row in rows if int(embeddings.ids[row]) in works]
     candidates = [works[int(embeddings.ids[row])] for row in rows]
     picked = mmr(scores[rows], embeddings.clip[rows], [work.artist_id for work in candidates], k)
-    median, best = float(np.median(scores)), float(scores.max())
-    span = best - median
     return [
-        Pick(
-            work=candidates[i],
-            match=int(np.clip(round(100 * (scores[rows[i]] - median) / span), 0, 100))
-            if span > 0
-            else 100,
-        )
+        Pick(work=candidates[i], match=match_percent(scores, float(scores[rows[i]])))
         for i in picked
     ]

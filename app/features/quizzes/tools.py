@@ -92,7 +92,7 @@ async def find_entities(conn: AsyncConnection, query: str) -> list[Entity]:
     return found
 
 
-def _condition(entity: Entity) -> ColumnElement[bool]:
+def entity_condition(entity: Entity) -> ColumnElement[bool]:
     if entity.kind == "artist":
         return Artwork.artist_id == int(entity.key)
     if entity.kind == "style":
@@ -161,7 +161,7 @@ async def pick_works(
     fame: Mapping[int, float],
 ) -> list[Fact]:
     """Up to 2 x `count` works with images, requested level first, at most three per artist."""
-    condition = or_(*(_condition(e) for e in entities)) if entities else false()
+    condition = or_(*(entity_condition(e) for e in entities)) if entities else false()
     rows = await conn.execute(_facts_query().where(condition).limit(2000))
     return _by_level([_fact(row) for row in rows], level, count, fame)
 
