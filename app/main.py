@@ -29,6 +29,7 @@ from app.ml.clusters import load_clusters
 from app.ml.embeddings import load_embeddings
 from app.ml.popularity import load_popularity
 from app.ml.taste import load_taste_vectors
+from app.ml.two_tower import load_two_tower
 
 
 @asynccontextmanager
@@ -37,6 +38,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.taste_vectors = load_taste_vectors()
     app.state.popularity = load_popularity(app.state.embeddings.ids)
     app.state.clusters = load_clusters(app.state.embeddings.ids)
+    app.state.two_tower = load_two_tower(app.state.embeddings.ids)
     app.state.cluster_map = None
     agent_url = get_settings().agent_database_url
     app.state.agent_engine = agent_engine(agent_url.get_secret_value()) if agent_url else None

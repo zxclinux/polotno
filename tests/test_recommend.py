@@ -144,3 +144,24 @@ def test_ranking_scores_without_taste_is_popularity_zscore() -> None:
     scores = ranking_scores(embeddings, None, popularity)
 
     np.testing.assert_allclose(scores, zscore(popularity))
+
+
+def test_two_tower_starts_at_ten_reactions() -> None:
+    from app.features.recommend.service import TWO_TOWER_FROM, two_tower_scores
+    from app.ml.two_tower import TwoTower
+
+    rng = np.random.default_rng(0)
+    model = TwoTower(
+        ids=np.arange(1, 21, dtype=np.int64),
+        items=rng.normal(size=(20, 4)).astype(np.float32),
+        w1=rng.normal(size=(4, 4)).astype(np.float32),
+        b1=np.zeros(4, dtype=np.float32),
+        w2=rng.normal(size=(4, 4)).astype(np.float32),
+        b2=np.zeros(4, dtype=np.float32),
+    )
+    reactions = {i: "like" if i % 3 else "dislike" for i in range(1, TWO_TOWER_FROM + 1)}
+
+    assert two_tower_scores(model, dict(list(reactions.items())[:-1])) is None
+    scores = two_tower_scores(model, reactions)
+    assert scores is not None and scores.shape == (20,)
+    assert two_tower_scores(model, {i + 1000: "like" for i in range(TWO_TOWER_FROM)}) is None

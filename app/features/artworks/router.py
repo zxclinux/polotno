@@ -41,10 +41,11 @@ from app.features.artworks.service import (
 from app.features.auth.dependencies import CurrentUser, OnboardedUser
 from app.features.recommend.service import (
     carousel,
-    hybrid,
+    personal_scores,
     popularity_now,
     scores_for,
     taste_from,
+    two_tower_scores,
 )
 from app.ml.similarity import similar
 
@@ -96,10 +97,12 @@ async def catalog_page(
 ) -> HTMLResponse:
     embeddings = request.app.state.embeddings
     reactions = await all_reactions(session, user.id)
-    taste = taste_from(user, reactions, embeddings, request.app.state.taste_vectors)
+    state = request.app.state
+    taste = taste_from(user, reactions, embeddings, state.taste_vectors)
+    tower = two_tower_scores(state.two_tower, reactions)
     ranking = (
-        hybrid(embeddings, taste, await popularity_now(session, request.app.state.popularity))
-        if taste is not None
+        personal_scores(embeddings, taste, await popularity_now(session, state.popularity), tower)
+        if taste is not None or tower is not None
         else None
     )
     scores = scores_for(embeddings, ranking) if ranking is not None else None
@@ -118,7 +121,7 @@ async def catalog_page(
         "active": "catalog",
         "query": query,
         "sort": sort,
-        "has_taste": taste is not None,
+        "has_taste": ranking is not None,
         "page": page,
         "picks": picks,
         "reactions": reactions,
