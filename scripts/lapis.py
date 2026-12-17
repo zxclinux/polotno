@@ -69,7 +69,7 @@ def match_overlap(images: pd.DataFrame, works: pd.DataFrame, artists: pd.DataFra
 
 def load_ratings() -> pd.DataFrame:
     ratings = pd.read_csv(RATINGS, keep_default_na=False, na_values=[""])
-    return ratings[["participant_id", "image_id", "rating", "artist", "title"]]
+    return ratings[["participant_id", "image_id", "rating", "artist", "title", "style", "genre"]]
 
 
 def with_signal(ratings: pd.DataFrame) -> pd.DataFrame:
@@ -93,7 +93,8 @@ class Split:
 
 def split_users(ratings: pd.DataFrame, overlap_images: Collection[int], seed: int = 0) -> Split:
     """Test people: some with at least MIN_TARGETS ratings of catalog works. Nothing a test
-    person rated reaches training, and no catalog work is ever a training example."""
+    person rated reaches training; other people's ratings of catalog works do (as for the
+    popularity baseline), so the model learns about the catalog itself."""
     in_overlap = ratings["image_id"].isin(set(overlap_images))
     targets_per_person = ratings[in_overlap].groupby("participant_id").size()
     eligible = np.sort(targets_per_person[targets_per_person >= MIN_TARGETS].index.to_numpy())
@@ -104,8 +105,8 @@ def split_users(ratings: pd.DataFrame, overlap_images: Collection[int], seed: in
     person = ratings["participant_id"]
     outside = ratings[~in_overlap]
     return Split(
-        train=outside[~outside["participant_id"].isin(test | valid)],
-        valid=outside[outside["participant_id"].isin(valid)],
+        train=ratings[~person.isin(test | valid)],
+        valid=ratings[person.isin(valid)],
         test_history=outside[outside["participant_id"].isin(test)],
         test_targets=ratings[in_overlap & person.isin(test)],
     )

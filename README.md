@@ -171,6 +171,33 @@ rates aesthetic appeal, the survey asks "do you like it". Practical outcome: swi
 Two-Tower for people with enough reactions, keep the current hybrid before that, and keep the agent
 for explanations rather than ordering.
 
+### Г3 follow-up — alternatives to the Two-Tower
+Training people now also train on their ratings of catalog works; same five splits. Compared:
+Two-Tower + popularity (app weight 0.5), a per-person ridge regression on CLIP (α = 10), and LightGBM
+LambdaMART on hand-made features (ridge score, content profile, item/artist popularity, the person's
+history with the same artist/style/genre).
+
+LAPIS, NDCG@5, 97 held-out people:
+
+| Seed | Content profile | Popularity | Two-Tower | Two-Tower + popularity | Ridge on CLIP | LightGBM |
+|---|---|---|---|---|---|---|
+| 0 | 0.831 | 0.884 | 0.899 | 0.895 | 0.900 | **0.919** |
+| 1 | 0.849 | 0.874 | 0.906 | 0.901 | 0.908 | **0.917** |
+| 2 | 0.830 | 0.895 | 0.913 | **0.921** | 0.908 | 0.916 |
+| 3 | 0.847 | 0.888 | 0.914 | 0.913 | 0.915 | **0.920** |
+| 4 | 0.845 | 0.880 | 0.900 | 0.906 | 0.908 | **0.909** |
+| **Mean** | 0.840 | 0.884 | 0.906 | 0.907 | 0.908 | **0.916** |
+
+LightGBM − Two-Tower averages +0.010 NDCG@5 but is significant on only one split; ridge and
+Two-Tower + popularity are within noise of the Two-Tower. LightGBM leans on the ridge score (73–89% of
+gain) and item popularity (10–13%). On the survey (6 known ratings), NDCG@3: survey popularity 0.851,
+Two-Tower + popularity 0.793–0.807, Two-Tower 0.777–0.813, ridge 0.767.
+
+**Conclusion.** With a long history (~470 ratings) a plain linear model on CLIP is as good as the
+Two-Tower, and LightGBM is slightly better on average; with few ratings the Two-Tower's shared
+learning wins over the per-person linear model. The choice of model depends on how many reactions a
+person has.
+
 ## Running locally
 Needs [uv](https://docs.astral.sh/uv/) and the [Neon CLI](https://neon.com/docs/cli/install) (`neon login`).
 
