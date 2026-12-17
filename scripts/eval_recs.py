@@ -29,6 +29,7 @@ from scripts.lapis import (
     split_users,
     with_signal,
 )
+from scripts.rankers import Popularity, features, fit_ranker, hybrid, importance, ridge
 from scripts.rec_metrics import (
     merge_rerank,
     ndcg_at_k,
@@ -138,13 +139,16 @@ def main(use_agent: bool, seed: int) -> None:
     prior = load_popularity(catalog.ids).prior
     works = load_artworks(load_artists()).set_index("id")
     rng = np.random.default_rng(0)
+    ranker = fit_ranker(split.train, split.valid, lapis_clip, lapis_row, seed)
+    allowed = Popularity.of(pd.concat([split.train, split.valid]))
+    print("LightGBM feature importance:", [(n, round(v, 3)) for n, v in importance(ranker)])
 
     lapis_rows: dict[str, list[dict[str, float | None]]] = {}
     per_person: dict[int, dict[str, NDArray]] = {}
     for person, targets in split.test_targets.groupby("participant_id"):
         # The history's z and likes come from the history alone, not the hidden ratings.
         own = split.test_history[split.test_history.participant_id == person]
-        seen = with_signal(own[["participant_id", "image_id", "rating", "artist", "title"]])
+        seen = with_signal(own.drop(columns=["z", "liked"]))
         seen_clip = lapis_clip[seen.image_id.map(lapis_row)]
         items = lapis_clip[targets.image_id.map(lapis_row)]
         gains, liked = targets.rating.to_numpy(float), targets.liked.to_numpy(bool)
@@ -163,6 +167,13 @@ def main(use_agent: bool, seed: int) -> None:
             ),
             "Контентний профіль": content_scores(seen_clip, seen.liked.to_numpy(bool), items),
             "Two-Tower": tower,
+            "Two-Tower + популярність": hybrid(
+                tower, targets.image_id.map(lapis_popularity).fillna(0).to_numpy(float)
+            ),
+            "Лінійна модель на CLIP": ridge(seen_clip, seen.z.to_numpy(np.float32), items),
+            "LightGBM": ranker.predict(
+                features(seen, targets, lapis_clip, lapis_row, allowed, own_targets=False)
+            ),
             "Випадково": rng.permutation(len(targets)).astype(float),
         }
         for name, values in scores.items():
@@ -171,7 +182,13 @@ def main(use_agent: bool, seed: int) -> None:
     print("LAPIS, held-out people:", len(per_person))
     print(pd.DataFrame({k: summarize(v) for k, v in lapis_rows.items()}).T.round(3).to_string())
     tower_ndcg = [row["NDCG@5"] or 0.0 for row in lapis_rows["Two-Tower"]]
-    for name in ("Популярність (LAPIS)", "Контентний профіль"):
+    for name in (
+        "Популярність (LAPIS)",
+        "Контентний профіль",
+        "Two-Tower + популярність",
+        "Лінійна модель на CLIP",
+        "LightGBM",
+    ):
         other = [row["NDCG@5"] or 0.0 for row in lapis_rows[name]]
         mean, low, high = paired_bootstrap(tower_ndcg, other)
         print(f"Two-Tower - {name}, NDCG@5: {mean:+.3f} [{low:+.3f}, {high:+.3f}]")
@@ -258,6 +275,10 @@ def main(use_agent: bool, seed: int) -> None:
                 else np.zeros(len(hidden)),
                 "Контентний профіль": content_scores(items[shown], shown_liked, items[hidden]),
                 "Two-Tower": tower_scores(model, user, items[hidden]),
+                "Two-Tower + популярність": hybrid(
+                    tower_scores(model, user, items[hidden]), survey_prior[hidden]
+                ),
+                "Лінійна модель на CLIP": ridge(items[shown], z, items[hidden]),
             }
             for name, values in scores.items():
                 survey_rows.setdefault(name, []).append(metrics(values, gains, liked, (3, 6)))

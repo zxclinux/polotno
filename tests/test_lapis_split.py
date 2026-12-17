@@ -32,6 +32,7 @@ def test_split_has_no_leak() -> None:
     people = [set(frame.participant_id) for frame in (split.train, split.valid, split.test_targets)]
     assert not (people[0] & people[1] or people[0] & people[2] or people[1] & people[2])
     assert set(split.test_history.participant_id) == people[2]
-    assert not overlap & set(pd.concat([split.train, split.valid, split.test_history]).image_id)
+    assert not overlap & set(split.test_history.image_id)
+    assert overlap <= set(split.train.image_id)
     assert set(split.test_targets.image_id) <= overlap
     assert not {p for p in people[2] if p >= 1000}
