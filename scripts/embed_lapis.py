@@ -1,7 +1,8 @@
 """CLIP vectors for the LAPIS pictures, centred like the catalog (needs the `ml` extra).
 
 Writes data/raw/lapis/embeddings.npz (image_id, clip) and keeps in overlap.csv only the rows
-whose LAPIS picture is the same image as the catalog's (cosine > 0.9). ~15 min on a CPU.
+whose LAPIS picture has the matched catalog work as its nearest catalog vector.
+A few minutes on a GPU, ~20 on a CPU.
 
     uv sync --extra ml
     uv run python -m scripts.embed_lapis
@@ -34,7 +35,8 @@ def main() -> None:
         pd.read_csv(LAPIS_DIR / "giaa" / f"{split}.csv")
         for split in ("train", "validation", "test")
     )
-    model = CLIPModel.from_pretrained(MODEL).eval()
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    model = CLIPModel.from_pretrained(MODEL).eval().to(device)
     processor = CLIPProcessor.from_pretrained(MODEL)
     ids, vectors, broken = [], [], 0
     rows = list(zip(images["image_id"], images["path"], strict=True))
@@ -49,8 +51,8 @@ def main() -> None:
         if not pictures:
             continue
         with torch.no_grad():
-            inputs = processor(images=pictures, return_tensors="pt")
-            features = model.get_image_features(**inputs).pooler_output
+            inputs = processor(images=pictures, return_tensors="pt").to(device)
+            features = model.get_image_features(**inputs).pooler_output.cpu()
         ids += batch_ids
         vectors.append(features.numpy().astype(np.float32))
     clip = center(np.concatenate(vectors), catalog_mean())

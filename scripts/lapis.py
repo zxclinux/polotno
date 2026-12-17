@@ -26,7 +26,6 @@ TRAILING_YEAR = re.compile(r"-\d{4}$")
 MIN_TARGETS = 5
 TEST_SHARE = 0.2
 VALID_SHARE = 0.1
-SAME_PICTURE = 0.9
 
 
 def title_slug(text: str) -> str:
@@ -133,21 +132,18 @@ def catalog_mean() -> NDArray[np.float32]:
 
 
 def verified_overlap(
-    overlap: pd.DataFrame,
-    lapis: Mapping[int, NDArray[np.float32]],
-    catalog: Embeddings,
-    threshold: float = SAME_PICTURE,
+    overlap: pd.DataFrame, lapis: Mapping[int, NDArray[np.float32]], catalog: Embeddings
 ) -> pd.DataFrame:
-    """Rows whose LAPIS picture and catalog picture are the same image (cosine above threshold)."""
-    rows = dict(zip(catalog.ids.tolist(), range(len(catalog.ids)), strict=True))
-    keep = [
-        image_id in lapis
-        and artwork_id in rows
-        and float(lapis[image_id] @ catalog.clip[rows[artwork_id]]) > threshold
-        for image_id, artwork_id in zip(
-            overlap["lapis_image_id"], overlap["artwork_id"], strict=True
-        )
-    ]
+    """Rows whose LAPIS picture has the matched catalog work as its nearest catalog vector.
+
+    Copies of one picture land at cosine 0.83-0.99 after centring, so a fixed threshold either
+    drops true pairs or keeps a different painting with a similar title; the nearest neighbour
+    separates them."""
+    keep = []
+    for image_id, artwork_id in zip(overlap["lapis_image_id"], overlap["artwork_id"], strict=True):
+        vector = lapis.get(image_id)
+        nearest = int(catalog.ids[np.argmax(catalog.clip @ vector)]) if vector is not None else None
+        keep.append(nearest == artwork_id)
     return overlap[keep]
 
 
