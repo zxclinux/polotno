@@ -20,7 +20,7 @@
 
   <section class="chat-main" aria-label="Розмова">
     {% if chat %}<h1 class="chat-title">{{ chat.title }}</h1>{% endif %}
-    <div class="chat-thread" data-thread role="log" aria-live="polite">
+    <div class="chat-thread" data-thread role="log" aria-live="polite" data-image-base="{{ (0 | image_url("thumb")).rsplit("/thumb/", 1)[0] }}">
       {% if not thread %}
       <div class="chat-hello">
         <p class="eyebrow">Агент-куратор</p>

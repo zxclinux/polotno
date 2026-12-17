@@ -213,3 +213,18 @@ async def test_suggest_tests_link_survives_reload(client: AsyncClient, curator: 
     page = (await client.get(f"/chat/{chat_id}")).text
 
     assert re.search(r'<a class="chat-tests" href="/tests">', page)
+
+
+async def test_chat_page_loads_module_and_has_contract(client: AsyncClient, curator: Reply) -> None:
+    await join(client)
+    chat_id = (await start(client))["conversation"]["id"]
+
+    page = (await client.get(f"/chat/{chat_id}")).text
+
+    assert "/static/js/chat.js" in page
+    assert re.search(
+        rf'<form class="chat-composer"[^>]*data-chat data-conversation="{chat_id}"', page
+    )
+    assert re.search(r'data-thread role="log" aria-live="polite"', page)
+    assert re.search(r'<details class="chat-drawer" open data-drawer>', page)
+    assert "<template data-history-item>" in page

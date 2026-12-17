@@ -10,3 +10,11 @@
   {% endfor %}
 </ul>
 <p class="chat-none"{% if history %} hidden{% endif %}>Тут будуть твої розмови</p>
+<template data-history-item>
+  <li class="chat-item">
+    <a class="chat-link" href=""></a>
+    <form method="post" action="" data-delete>
+      <button class="chat-del" type="submit" title="Видалити">{{ icon("trash") }}</button>
+    </form>
+  </li>
+</template>
