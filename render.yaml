@@ -1,0 +1,31 @@
+# Render Blueprint: Dashboard → New → Blueprint → this repository.
+# Free web service in Frankfurt, next to the Neon database (aws-eu-central-1).
+# Migrations run on every start: pre-deploy commands aren't available on the free plan.
+services:
+  - type: web
+    name: polotno
+    runtime: python
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeploy: true
+    buildCommand: pip install uv && uv sync --frozen --no-default-groups
+    startCommand: >-
+      uv run --frozen --no-default-groups alembic upgrade head &&
+      uv run --frozen --no-default-groups uvicorn app.main:app
+      --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips '*'
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: JWT_SECRET
+        generateValue: true
+      # Filled in by hand when the Blueprint is created (copy from .env.local, without quotes).
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: AWS_ENDPOINT_URL_S3
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: AGENT_DATABASE_URL
+        sync: false
