@@ -27,3 +27,10 @@ def summarize(rows: Sequence[Mapping[str, float | None]]) -> dict[str, float]:
     return {
         key: float(np.mean([row[key] for row in rows if row.get(key) is not None])) for key in keys
     }
+
+
+def merge_rerank(candidates: Sequence[int], answer: Sequence[int]) -> list[int]:
+    """The agent's order where it is valid; candidates it left out follow in their old order."""
+    allowed, ordered = set(candidates), list(dict.fromkeys(answer))
+    head = [i for i in ordered if i in allowed]
+    return head + [i for i in candidates if i not in set(head)]
