@@ -46,6 +46,12 @@ uv run python -m scripts.anonymize_survey  # опитування → data/surve
 uv sync --extra ml
 uv run python -m scripts.build_taste_vectors  # → app/data/taste_vectors.npz
 uv run python -m scripts.eval_cold_start      # оцінка холодного старту (таблиця в docs/DATA.md)
+
+# T8 (Г3): LAPIS → CLIP (GPU, якщо є) → Two-Tower → оцінка; дані в data/raw/lapis/ (~0,8 ГБ)
+uv run python -m scripts.import_lapis      # завантаження з Hugging Face + перетин з каталогом
+uv run python -m scripts.embed_lapis       # CLIP-вектори картин LAPIS
+uv run python -m scripts.train_two_tower   # → data/raw/lapis/two_tower.pt
+uv run python -m scripts.eval_recs         # таблиці в docs/DATA.md; --no-agent без OpenAI
 ```
 
 ## Прод
