@@ -332,13 +332,15 @@ button.opt:focus-visible{outline:2px solid var(--red-600);outline-offset:2px}
 .ob-q:focus{outline:none}
 .ob .hint{color:var(--muted);max-width:52ch;font-size:18px}
 .pickgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;width:100%;margin-top:6px}
-.pick{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;padding:14px;border:1px solid var(--line-2);background:var(--base);font-size:16px;color:var(--ink);cursor:pointer;transition:border-color var(--dur-fast),background var(--dur-fast)}
+.pick{position:relative;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;text-align:center;border:1px solid var(--line-2);background:var(--base);font-size:16px;color:var(--ink);cursor:pointer;transition:border-color var(--dur-fast),background var(--dur-fast)}
 .pick input{position:absolute;opacity:0;pointer-events:none}
 .pick:hover{border-color:var(--ink)}
 .pick:has(input:checked){border-color:var(--red-600);background:var(--red-600);color:var(--base)}
 .pick:has(input:focus-visible){outline:2px solid var(--red-600);outline-offset:2px}
 .pick .tick{position:absolute;top:8px;right:8px;width:20px;height:20px;color:var(--base);opacity:0;transition:opacity var(--dur-fast)}
 .pick:has(input:checked) .tick{opacity:1}
+.pick .ic{width:34px;height:34px;flex:none;color:var(--red-600);transition:color var(--dur-fast)}
+.pick:has(input:checked) .ic{color:var(--base)}
 .ob-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .ob-actions .btn{min-width:180px}
 .ob-actions [hidden]{display:none}
