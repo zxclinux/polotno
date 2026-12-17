@@ -1,0 +1,20 @@
+<a class="chat-new" href="/chat">{{ icon("plus") }}<span>Новий чат</span></a>
+<ul class="chat-list" data-history>
+  {% for item in history %}
+  <li class="chat-item">
+    <a class="chat-link" href="/chat/{{ item.id }}" data-conversation-id="{{ item.id }}"{% if chat and chat.id == item.id %} aria-current="page"{% endif %}>{{ item.title }}</a>
+    <form method="post" action="/chat/{{ item.id }}/delete" data-delete>
+      <button class="chat-del" type="submit" aria-label="Видалити чат «{{ item.title }}»" title="Видалити">{{ icon("trash") }}</button>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+<p class="chat-none"{% if history %} hidden{% endif %}>Тут будуть твої розмови</p>
+<template data-history-item>
+  <li class="chat-item">
+    <a class="chat-link" href=""></a>
+    <form method="post" action="" data-delete>
+      <button class="chat-del" type="submit" title="Видалити">{{ icon("trash") }}</button>
+    </form>
+  </li>
+</template>

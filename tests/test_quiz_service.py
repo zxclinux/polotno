@@ -1,4 +1,3 @@
-from collections.abc import Sequence
 from typing import Any
 
 import httpx
@@ -6,9 +5,7 @@ import numpy as np
 import openai
 import pytest
 from langchain_core.language_models import BaseChatModel
-from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
-from langchain_core.runnables import Runnable
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 
@@ -32,25 +29,8 @@ from app.features.quizzes.service import (
 from app.features.quizzes.tools import ToolContext
 from app.ml.embeddings import Embeddings
 from tests.conftest import Catalog
+from tests.fakes import BrokenModel, ToolCallingFake, scripted
 from tests.helpers import new_email
-
-
-class ToolCallingFake(GenericFakeChatModel):
-    def bind_tools(self, tools: Sequence[Any], **kwargs: Any) -> Runnable[Any, Any]:
-        return self
-
-
-class BrokenModel(ToolCallingFake):
-    async def _agenerate(self, *args: Any, **kwargs: Any) -> Any:
-        raise openai.APIConnectionError(request=httpx.Request("POST", "https://api.openai.com"))
-
-
-def scripted(*calls: tuple[str, dict[str, Any]]) -> BaseChatModel:
-    messages = [
-        AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": f"call-{n}"}])
-        for n, (name, args) in enumerate(calls)
-    ]
-    return ToolCallingFake(messages=iter(messages))
 
 
 def plan(catalog: Catalog, artwork_ids: list[int], count: int = 5) -> BaseChatModel:

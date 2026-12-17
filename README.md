@@ -38,6 +38,7 @@ uv run python -m scripts.agent_role TEST_DATABASE_URL TEST_AGENT_DATABASE_URL   
 uv run python -m scripts.agent_role DATABASE_URL_UNPOOLED AGENT_DATABASE_URL     # продакшн
 uv run python -m scripts.seed_quizzes   # три готові тести (потрібні OPENAI_API_KEY, AGENT_DATABASE_URL)
 uv run python -m scripts.eval_quizzes   # Г2: агент проти шаблонного генератора
+uv run python -m scripts.eval_chat      # T7: куратор — заземлення, інструменти, відповідність смаку
 uv run python -m scripts.upload_images     # WebP у bucket `artworks`
 uv run python -m scripts.anonymize_survey  # опитування → data/survey/responses.csv (без імен/email)
 

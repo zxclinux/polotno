@@ -8,8 +8,17 @@ from app.features.artworks.models import Artist, Artwork
 from app.features.artworks.service import all_reactions, set_reaction
 from app.features.auth.models import Profile, User
 from app.features.auth.service import get_user
-from app.features.recommend.service import Pick, carousel, hybrid, taste_from
+from app.features.recommend.service import (
+    Pick,
+    carousel,
+    hybrid,
+    match_percent,
+    ranking_scores,
+    taste_from,
+    top_rows,
+)
 from app.ml.embeddings import Embeddings
+from app.ml.popularity import zscore
 from tests.helpers import new_email
 
 
@@ -132,3 +141,29 @@ def test_hybrid_prefers_popular_among_equals() -> None:
     scores = hybrid(embeddings, unit(1, 0), np.array([0.0, 1.0, 0.5], dtype=np.float32))
 
     assert scores[1] > scores[0] > scores[2]
+
+
+def test_top_rows_respects_allowed_and_exclude() -> None:
+    embeddings = space([10, 20, 30, 40], [unit(1, 0)] * 4)
+    scores = np.array([0.1, 0.9, 0.5, 0.7], dtype=np.float32)
+
+    rows = top_rows(embeddings, scores, exclude={20}, allowed={10, 20, 30})
+
+    assert [int(embeddings.ids[row]) for row in rows] == [30, 10]
+
+
+def test_match_percent_bounds() -> None:
+    scores = np.array([0.0, 1.0, 2.0], dtype=np.float32)
+
+    assert match_percent(scores, 2.0) == 100
+    assert match_percent(scores, 1.0) == 0
+    assert match_percent(np.ones(3, dtype=np.float32), 1.0) == 100
+
+
+def test_ranking_scores_without_taste_is_popularity_zscore() -> None:
+    embeddings = space([10, 20, 30], [unit(1, 0)] * 3)
+    popularity = np.array([0.1, 0.5, 0.9], dtype=np.float32)
+
+    scores = ranking_scores(embeddings, None, popularity)
+
+    np.testing.assert_allclose(scores, zscore(popularity))
