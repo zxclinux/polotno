@@ -23,8 +23,9 @@ evaluation against a hypothesis (Г1–Г5), summarised under [Results](#results
 
 ## Features
 - **Catalog and artwork pages:** search, genre/style/era filters, likes and dislikes, similar works.
-- **Recommendations:** a taste vector from the onboarding questionnaire and likes (centred CLIP space),
-  blended with a popularity prior; a "Picked for you" carousel diversified with MMR.
+- **Recommendations:** up to 10 reactions — a taste vector from the onboarding questionnaire and likes
+  (centred CLIP space) blended with a popularity prior; from 10 reactions — the Two-Tower trained on
+  LAPIS (exported to numpy) blended with popularity. A "Picked for you" carousel diversified with MMR.
 - **Style map:** a t-SNE map of the catalog with 46 precomputed clusterings (K-Means, Agglomerative,
   GMM for k = 2…16, HDBSCAN), cluster "halls".
 - **Quizzes:** ready quizzes and quizzes generated from a natural-language request; the agent plans,
@@ -245,6 +246,7 @@ uv run python -m scripts.import_lapis      # download from Hugging Face + overla
 uv run python -m scripts.embed_lapis       # CLIP vectors for the LAPIS pictures
 uv run python -m scripts.train_two_tower   # → data/raw/lapis/two_tower.pt (--seed N for other splits)
 uv run python -m scripts.eval_recs         # result tables; --no-agent skips OpenAI, --seed N
+uv run python -m scripts.export_two_tower  # → app/data/two_tower.npz (the model the app runs with numpy)
 ```
 
 ## Production
